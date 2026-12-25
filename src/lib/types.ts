@@ -42,6 +42,8 @@ export interface Activity { ts: string; text: string; icon: string }
 export interface Diary { items: { sub: string; text: string }[]; note: string; by: string; ts: string }
 export interface MarkLog { ts: string; eid: string; cid: string; sub: string; tid: string; n: number }
 
+/** A question the school added to the exam paper bank. For mcq: four options and the number of the right one. */
+export interface OwnQuestion { id: string; sub: string; ch: string; type: 'mcq' | 'short' | 'long'; q: string; opts?: string[]; ans?: number; by: string }
 /** Logo and print design. A record of its own, because the picture is much larger than the rest of the profile. */
 export interface Brand {
   logo?: string; mark?: 'light' | 'dark' | 'off';
@@ -52,7 +54,8 @@ export interface SchoolDB {
   v: number;
   users: User[]; markLog: MarkLog[]; diary: Record<string, Diary>; diaryDone: Record<string, boolean>;
   seq: Record<string, number>; seen: number;
-  plan: { name: string; status: string; trialEnds: string };
+  plan: { name: string; status: string; trialEnds: string; paidUntil?: string };
+  questions?: OwnQuestion[];
   school: {
     name: string; short: string; code: string; theme: string; city: string; phone: string; session: string;
     finePerDay: number; dueDay: number; fineCap: number; autoFine: boolean; lateAfter: string;

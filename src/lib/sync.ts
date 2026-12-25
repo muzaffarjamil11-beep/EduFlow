@@ -9,9 +9,9 @@ import { currentUser, DB, emit, MODAL, openSession, REG, toast } from './store';
 import type { SchoolDB, User } from './types';
 import { addDays, TODAY } from './util';
 
-const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://fwkgxtfyjldfcltyjbjt.supabase.co';
+export const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://fwkgxtfyjldfcltyjbjt.supabase.co';
 /** The publishable key is meant to be public. The secret key is only ever on the server. */
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || 'sb_publishable_I09wOoQOYJdof2X5COhQ0Q_XvCD_b-M';
+export const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || 'sb_publishable_I09wOoQOYJdof2X5COhQ0Q_XvCD_b-M';
 let client: Promise<SupabaseClient> | undefined;
 export const sb = () => (client ||= import('@supabase/supabase-js').then((m) => m.createClient(URL_, KEY, { auth: { storageKey: 'eduflow_next_auth', detectSessionInUrl: false } })));
 
@@ -125,12 +125,15 @@ async function send() {
       const sent = l.map((c) => JSON.stringify(c[3])), revs = await rpc<number[]>('push', { p_changes: l });
       l.forEach(([k, i, , d], n) => { const key = rowKey(k, i); if (d === null) { rows.delete(key); base.delete(key); } else { rows.set(key, { k, i, d: JSON.parse(sent[n]), rev: revs[n] }); base.set(key, sent[n]); } });
     }
-    for (const u of userChanges()) { setState('saving'); await sendUser(u); }
+    const l = userChanges();
+    for (let i = 0; i < l.length; i += 4) { setState('saving'); await Promise.all(l.slice(i, i + 4).map(sendUser)); }
     fails = 0; setState('ok');
     if (dirty()) saveSoon();
   } catch (e: any) {
     const msg = String(e?.message || '');
     if (/CONFLICT/.test(msg)) await again('Someone else changed the same record just now. The newest data is loaded: please check it and try again.');
+    else if (/EXPIRED/.test(msg)) await again('The plan of this school has ended. Nothing can be saved until it is renewed.');
+    else if (/LIMIT/.test(msg)) await again('The limit of the Standard plan is reached. Premium has no limit.');
     else if (e?.code === '42501' || /BAD_CHANGE/.test(msg)) await again('This change could not be saved: your login is not allowed to make it.');
     else if (e?.status === 401) { toast('Please sign in again.', 'err'); await leave(); }
     else { setState('offline'); if (!fails++) toast('Not saved yet: no connection to the server. Keep this page open, it keeps trying.', 'err'); clearTimeout(timer); timer = setTimeout(() => { void flush(); }, Math.min(30000, 3000 * fails)); }
@@ -188,6 +191,23 @@ export async function leave() {
 }
 export async function promoteOnline(to: string, pairs: [string, string][]) { await flush(); await rpc('promote_students', { p_to: to, p_pairs: pairs }); await load(); }
 export async function clearOnline() { await flush(); await api('clear', {}); await load(); }
+
+/* ---------- plan payments ---------- */
+/** What the owner of EduFlow filled in: where to pay and how to get help. Empty until then. */
+export type AppInfo = Partial<Record<'whatsapp' | 'email' | 'jazzcash' | 'jazzcashName' | 'easypaisa' | 'easypaisaName' | 'bank' | 'bankName' | 'iban', string>>;
+let info: Promise<AppInfo> | undefined;
+export const appInfo = () => (info ||= rpc<AppInfo | null>('app_info').then((x) => x || {}).catch(() => { info = undefined; return {}; }));
+export interface PlanRequest { id: number; school: string; plan: string; months: number; amount: number; method: string; ref: string; status: 'pending' | 'approved' | 'rejected'; note: string; at: string }
+export const myRequests = () => rpc<PlanRequest[]>('my_requests');
+export const requestPlan = (p: { plan: string; months: number; method: string; ref: string }) => rpc<void>('plan_request', { p });
+/** Loads the plan again after the payment was approved. */
+export async function reload() { await flush(); await load(); }
+
+/* ---------- backup reminder ---------- */
+const backupKey = () => 'eduflow_next_backup_' + SCHOOL_ID;
+export const backupDone = () => { try { localStorage.setItem(backupKey(), TODAY()); } catch { /* private mode */ } emit(); };
+/** True when this device has not downloaded a backup for a week and there is something to lose. */
+export const backupDue = () => { try { return !!SCHOOL_ID && DB.students.length > 0 && (localStorage.getItem(backupKey()) || '') < addDays(TODAY(), -7); } catch { return false; } };
 
 /** Restores the session of this device, then keeps the data fresh. */
 export async function start() {

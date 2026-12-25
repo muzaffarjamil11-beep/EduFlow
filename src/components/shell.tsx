@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { can, clsShort, isAdmin, meLabel, meName, myClass, NAV, navOf, role, upcoming, visibleStudents } from '@/lib/core';
-import { onTrial, trialLeft, trialOver } from '@/lib/plans';
+import { onTrial, paidLeft, planOver, trialLeft } from '@/lib/plans';
 import { changePassword, go, homeView, setRouter, signOut } from '@/lib/session';
 import { STATE } from '@/lib/sync';
 import { CLOUD, closeModal, currentUser, DB, lastCode, MODAL, openModal, save, toast, useReady } from '@/lib/store';
@@ -64,7 +64,7 @@ function Search() {
 }
 
 function Sidebar({ view, open, close }: { view: string; open: boolean; close: () => void }) {
-  const left = trialLeft(), trial = onTrial();
+  const left = trialLeft(), trial = onTrial(), paid = paidLeft();
   let last = '';
   return (
     <>
@@ -76,7 +76,7 @@ function Sidebar({ view, open, close }: { view: string; open: boolean; close: ()
         </nav>
         <div className="px-3 pb-3 pt-2 space-y-3">
           <div className="plan-card p-4 rounded-2xl text-xs">{isAdmin()
-            ? <><div className="flex items-center justify-between mb-2"><span className="plan-badge">{trial ? 'Free trial' : `${DB.plan.name} plan`}</span><span className="text-[11px] text-slate-300">{trial ? `${plural(left, 'day')} left` : 'Active'}</span></div><div className="flex items-center gap-2 min-w-0">{DB.brand?.logo && <img src={DB.brand.logo} alt="" className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shrink-0" />}<p className="font-bold text-white text-sm truncate">{DB.school.short}</p></div><p className="text-slate-400 text-[11px] mb-3">{DB.school.code}</p><button onClick={openUpgrade} className="plan-btn"><Ic n="crown" /> <span>{trial ? 'Upgrade plan' : 'Manage plan'}</span></button></>
+            ? <><div className="flex items-center justify-between mb-2"><span className="plan-badge">{trial ? 'Free trial' : `${DB.plan.name} plan`}</span><span className="text-[11px] text-slate-300">{trial ? `${plural(left, 'day')} left` : paid === null ? 'Active' : paid < 0 ? 'Please renew' : `${plural(paid, 'day')} left`}</span></div><div className="flex items-center gap-2 min-w-0">{DB.brand?.logo && <img src={DB.brand.logo} alt="" className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shrink-0" />}<p className="font-bold text-white text-sm truncate">{DB.school.short}</p></div><p className="text-slate-400 text-[11px] mb-3">{DB.school.code}</p><button onClick={openUpgrade} className="plan-btn"><Ic n="crown" /> <span>{trial ? 'Upgrade plan' : 'Manage plan'}</span></button></>
             : <><div className="flex items-center gap-2 min-w-0">{DB.brand?.logo && <img src={DB.brand.logo} alt="" className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shrink-0" />}<p className="font-bold text-white text-sm truncate">{DB.school.short}</p></div><p className="text-slate-400 text-[11px] truncate">{DB.school.name}</p></>}</div>
           <div className="user-card flex items-center gap-3 min-w-0"><Av name={meName()} c="w-9 h-9 text-xs" /><div className="min-w-0 flex-1"><p className="text-[13px] font-bold text-white truncate">{meName()}</p><p className="text-[11px] text-slate-400 truncate">{meLabel()}</p></div><button onClick={signOut} title="Sign out" aria-label="Sign out" className="user-out"><Ic n="logout" /></button></div>
         </div>
@@ -130,7 +130,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { document.body.classList.toggle('easy', !!r && r !== 'principal'); return () => document.body.classList.remove('easy'); }, [r]);
   useEffect(() => { main.current?.scrollTo(0, 0); }, [path]);
   if (!allowed) return <div className="h-dvh flex items-center justify-center"><span className="loader" role="status" aria-label="Loading" /></div>;
-  if (trialOver()) return <TrialOver />;
+  if (planOver()) return <TrialOver />;
   const tabs = TABS[r!].filter(([k]) => can(k)).slice(0, 4);
   return (
     <div className="h-dvh flex overflow-hidden">

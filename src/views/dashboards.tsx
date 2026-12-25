@@ -5,6 +5,7 @@ import { copy, openEnroll } from '@/components/people';
 import { Av, Badge, Bar, Chart, Empty, Events, Ic, Kpi, Panel } from '@/components/ui';
 import { activeStudents, attOn, classStudents, clsShort, collectedIn, dayPct, defaulters, expensesIn, isPres, meName, oldestOverdue, payCalc, S, Te, vBal, vFine, vStatus, vTotal } from '@/lib/core';
 import { go } from '@/lib/session';
+import { backupDue } from '@/lib/sync';
 import { DB, setUI } from '@/lib/store';
 import { BR } from '@/lib/theme';
 import { addDays, ago, curMonth, fmtDate, lastMonths, monthLabel, pd, pkr, sum, TODAY } from '@/lib/util';
@@ -39,6 +40,7 @@ export function Dashboard() {
   return (
     <>
       <StartCard />
+      {backupDue() && <div className="glass-panel p-4 rounded-2xl border border-amber-500/30 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-300">You have not downloaded a backup on this device for a week.</p><button className="btn btn-a btn-sm" onClick={() => go('settings')}>Open settings</button></div>}
       <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-indigo-500/20 flex flex-col xl:flex-row xl:items-center justify-between gap-4"><div><h2 className="text-xl md:text-2xl font-bold text-white">Assalamu Alaikum, {meName()}</h2><p className="text-xs text-slate-400 mt-1">{fmtDate(t)} · <span>Here is your campus summary for today.</span></p></div>
         <Quick><button onClick={() => gotoAtt()} className="btn btn-p shadow-lg shadow-indigo-600/30"><Ic n="clipcheck" /> <span>Mark Today&apos;s Attendance</span></button><button onClick={openCollectPicker} className="btn btn-g"><Ic n="wallet" /> <span>Collect Fee</span></button><button onClick={() => openJurmana()} className="btn btn-s !text-amber-400"><Ic n="alert" /> <span>Add Jurmana (Fine)</span></button><button onClick={() => openEnroll()} className="btn btn-s"><Ic n="userplus" /> <span>Enroll Student</span></button></Quick></div>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">

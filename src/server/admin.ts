@@ -19,6 +19,7 @@ export async function call<T = unknown>(fn: string, args: object): Promise<T> {
   const { data, error } = await admin().rpc(fn, args);
   if (!error) return data as T;
   if (error.code === '42501') throw new Fail('Your login is not allowed to do this.', 403);
+  if (/LIMIT accountants/.test(error.message)) throw new Fail('The Standard plan allows 1 accountant login. Premium has no limit.', 403);
   throw Object.assign(new Error(error.message), { code: error.code });
 }
 /** Auth account with an internal address. No email is ever sent to it. */

@@ -29,7 +29,7 @@ export const LV_GROUPS=[['junior','Junior classes','Play Group to Class 5. The d
 const emptyRecords = () => ({
   markLog: [], diary: {}, diaryDone: {}, seq: { V: 1000, R: 5000, U: 1 }, seen: 0,
   teachers: [], students: [], inquiries: [], attendance: {}, tAttendance: {}, attSub: {}, vouchers: [], payments: [], payroll: {}, expenses: [],
-  exams: [], marks: {}, notices: [], messages: [], activity: [], papers: [], syllabus: {},
+  exams: [], marks: {}, notices: [], messages: [], activity: [], papers: [], syllabus: {}, questions: [],
 });
 const emptyWeek = () => Object.fromEntries(DAYS.map((x) => [x, Array(7).fill(null)]));
 const TEMPLATES = {

@@ -4,7 +4,7 @@ import type { AttRec, SchoolDB, User } from './types';
 export type Row = [kind: string, id: string, rev: number | null, data: any];
 export const rowKey = (kind: string, id: string) => kind + '\n' + id;
 
-const LISTS = ['classes', 'teachers', 'students', 'inquiries', 'vouchers', 'payments', 'expenses', 'exams', 'notices', 'messages'] as const;
+const LISTS = ['classes', 'teachers', 'students', 'inquiries', 'vouchers', 'payments', 'expenses', 'exams', 'notices', 'messages', 'questions'] as const;
 const CONF = ['school', 'plan', 'feeHeads', 'templates'] as const;
 /** Private fields sit in their own record, so the database can hide them from roles that must not see them. */
 const PRIVATE: Record<string, [kind: string, defaults: Record<string, unknown>]> = {
@@ -21,7 +21,7 @@ export function flatten(db: SchoolDB) {
   const o = new Map<string, { k: string; i: string; d: any }>(), put = (k: string, i: string, d: any) => { o.set(rowKey(k, i), { k, i, d }); };
   CONF.forEach((c) => put('conf', c, db[c]));
   if (db.brand) put('conf', 'brand', db.brand);
-  for (const l of LISTS) for (const x of db[l] as any[]) {
+  for (const l of LISTS) for (const x of (db[l] || []) as any[]) {
     const p = PRIVATE[l];
     if (!p) { put(l, x.id, x); continue; }
     const open: any = {}, priv: any = {};

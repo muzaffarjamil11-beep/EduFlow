@@ -74,7 +74,7 @@ export function SchoolPortal({ code }: { code: string }) {
           {r && <div className="mt-7"><p className="text-sm font-semibold text-slate-200 mb-3">Choose your portal</p><PortalTabs v={login.v.portal} on={login.pick} /></div>}
           {ready && <p className="text-sm text-slate-300 mt-3 max-w-xl">{r ? 'Sign in with the username and password your school gave you. Teachers, parents and the accountant each see their own portal.' : 'This school link is not valid. Check the link with your school office.'}</p>}</div></div>
       <div className="max-w-md w-full mx-auto px-4 sm:px-6 -mt-14 pb-16 relative">
-        {r && <SignInCard login={login} lock sub="Enter your username (or email) and password." foot={<p className="text-xs text-slate-500 mt-4">Forgot your password? Ask the school office to reset it.</p>} />}
+        {r && <SignInCard login={login} lock sub="Enter your username (or email) and password." foot={<p className="text-xs text-slate-500 mt-4">Forgot your password? Ask the school office to reset it. School admins can ask <a href="/contact" className="text-indigo-400 hover:underline">EduFlow support</a>.</p>} />}
         {ready && !r && <div className="glass-panel rounded-2xl p-6 text-center space-y-3"><p className="text-sm text-slate-400">We could not find a school with code <b className="text-white">{code}</b>.</p><button onClick={() => router.push('/')} className="btn btn-p">Go to EduFlow home</button></div>}
       </div>
     </div>
