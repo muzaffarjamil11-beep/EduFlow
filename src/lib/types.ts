@@ -42,7 +42,13 @@ export interface Activity { ts: string; text: string; icon: string }
 export interface Diary { items: { sub: string; text: string }[]; note: string; by: string; ts: string }
 export interface MarkLog { ts: string; eid: string; cid: string; sub: string; tid: string; n: number }
 
+/** Logo and print design. A record of its own, because the picture is much larger than the rest of the profile. */
+export interface Brand {
+  logo?: string; mark?: 'light' | 'dark' | 'off';
+  card?: Partial<{ title: string; color: string; note: string; photo: boolean; father: boolean; cls: boolean; session: boolean; phone: boolean; address: boolean; bform: boolean }>;
+}
 export interface SchoolDB {
+  brand?: Brand;
   v: number;
   users: User[]; markLog: MarkLog[]; diary: Record<string, Diary>; diaryDone: Record<string, boolean>;
   seq: Record<string, number>; seen: number;

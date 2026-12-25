@@ -5,7 +5,7 @@ import { addDays, DAYS, TODAY } from './util';
 
 export interface Registration {
   name: string; short: string; kind: string; city: string; phone: string; email: string; levels: string[]; theme: string;
-  adminName: string; adminEmail: string; adminUser: string; adminPass: string;
+  adminName: string; adminEmail: string; adminUser: string; adminPass: string; logo?: string;
 }
 const schoolSession = () => { const y = new Date().getFullYear(); return y + '-' + String(y + 1).slice(2); };
 export function genCode(city: string) {
@@ -44,7 +44,7 @@ const TEMPLATES = {
 export function newSchoolDB(r: Registration, code: string): SchoolDB {
   const levels = LEVELS.filter((l) => r.levels.includes(l.k));
   return {
-    ...emptyRecords(), v: 4,
+    ...emptyRecords(), v: 4, ...(r.logo ? { brand: { logo: r.logo } } : {}),
     plan: { name: 'Standard', status: 'Trial', trialEnds: addDays(TODAY(), TRIAL_DAYS) },
     school: { name: r.name, short: r.short || r.name, code, theme: r.theme, city: r.city, phone: r.phone || '', email: r.email || '', kind: r.kind || 'School', session: schoolSession(), bank: '', finePerDay: 50, dueDay: 10, fineCap: 2000, autoFine: true, lateAfter: '08:00', autoAbsentAlert: true, whatsappOn: true },
     feeHeads: { admission: 0, annual: 0, exam: 0, transport: 0 },

@@ -42,6 +42,43 @@ async function shrink(f: File): Promise<Blob> {
     return out && out.size < f.size ? out : f;
   } catch { return f; }
 }
+/** Cuts empty (white or transparent) margins off a logo, so it prints as large as its space allows. */
+async function trim(f: Blob) {
+  const b = await createImageBitmap(f), k = Math.min(1, 800 / Math.max(b.width, b.height)), w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k)), c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d')!;
+  x.drawImage(b, 0, 0, w, h); b.close();
+  const d = x.getImageData(0, 0, w, h).data;
+  let l = w, t = h, r = -1, e = -1;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 12 && (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245)) { const q = i / 4, X = q % w, Y = (q - X) / w; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > e) e = Y; }
+  if (r < l || r - l < 8 || e - t < 8) return f;
+  const o = document.createElement('canvas');
+  o.width = r - l + 1; o.height = e - t + 1;
+  o.getContext('2d')!.drawImage(c, -l, -t);
+  return new Promise<Blob>((ok) => o.toBlob((z) => ok(z || f)));
+}
+async function draw(f: Blob, max: number, type: string, q: number) {
+  const b = await createImageBitmap(f), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+  const x = c.getContext('2d')!;
+  if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+  x.drawImage(b, 0, 0, c.width, c.height); b.close();
+  return c.toDataURL(type, q);
+}
+/** School logo as a small picture that is saved with the school settings (one record may hold 60 KB). */
+export async function logoFrom(file: File) {
+  let f: Blob = file;
+  if (!f.type.startsWith('image/')) throw new Error('not a picture');
+  f = await trim(f);
+  for (const max of [400, 300, 200]) for (const type of ['image/png', 'image/webp', 'image/jpeg']) { const u = await draw(f, max, type, 0.88); if (u.length < 48_000) return u; }
+  return draw(f, 120, 'image/jpeg', 0.8);
+}
+/** Student photo for the card, or '' when there is none or this login may not open it. */
+export async function photoOf(sid: string) {
+  const d = DB.students.find((x) => x.id === sid)?.docs?.filter((x) => x.type === DOC_TYPES[0] && x.mime.startsWith('image/')).pop();
+  if (!d) return '';
+  try { const b = await readDoc(d.id); return b ? await draw(b, 360, 'image/jpeg', 0.85) : ''; } catch { return ''; }
+}
 /** Stores the files first, then lists them on the student, so a listed document always has its file. */
 export async function addDocs(sid: string, list: NewDoc[]) {
   const code = DB.school.code, docs: StudentDoc[] = [], blobs: Blob[] = [];

@@ -20,6 +20,7 @@ const slim = (a: AttRec) => ({ s: a.s, ...(a.in ? { in: a.in } : {}), ...(a.out 
 export function flatten(db: SchoolDB) {
   const o = new Map<string, { k: string; i: string; d: any }>(), put = (k: string, i: string, d: any) => { o.set(rowKey(k, i), { k, i, d }); };
   CONF.forEach((c) => put('conf', c, db[c]));
+  if (db.brand) put('conf', 'brand', db.brand);
   for (const l of LISTS) for (const x of db[l] as any[]) {
     const p = PRIVATE[l];
     if (!p) { put(l, x.id, x); continue; }

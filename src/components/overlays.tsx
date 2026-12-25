@@ -1,9 +1,10 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { closeModal, MODAL, TOASTS, useStore } from '@/lib/store';
+import { closeModal, closePrint, MODAL, PRINT, TOASTS, useStore } from '@/lib/store';
 import { curLang } from '@/lib/theme';
 import { trUr } from '@/lib/urdu';
+import { PrintPreview } from './print';
 import { Ic } from './ui';
 
 /* ---------- Urdu: translates visible text from the dictionary, English stays the source ---------- */
@@ -52,9 +53,9 @@ function useLanguage(lang: string) {
 export function Overlays() {
   const v = useStore(), path = usePathname();
   useLanguage(v ? curLang() : 'en');
-  useEffect(() => { if (!MODAL?.locked) closeModal(); }, [path]);
+  useEffect(() => { closePrint(); if (!MODAL?.locked) closeModal(); }, [path]);
   useEffect(() => {
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !MODAL?.locked) closeModal(); };
+    const f = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (PRINT) closePrint(); else if (!MODAL?.locked) closeModal(); };
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, []);
@@ -64,6 +65,7 @@ export function Overlays() {
         {TOASTS.map((t) => <div key={t.id} className="glass-panel !bg-slate-900 px-4 py-3 rounded-xl border border-indigo-500/30 text-xs font-semibold text-white shadow-xl flex items-center gap-3 pop sm:max-w-sm"><span className={t.type === 'err' ? 'text-rose-400' : t.type === 'warn' ? 'text-amber-400' : 'text-emerald-400'}><Ic n={t.type === 'ok' ? 'check' : 'alert'} /></span><span>{t.msg}</span></div>)}
       </div>
       {MODAL && <div key={MODAL.id}>{MODAL.node}</div>}
+      {PRINT && <PrintPreview key={PRINT.html} job={PRINT} />}
     </>
   );
 }

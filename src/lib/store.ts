@@ -168,4 +168,9 @@ export function toast(msg: string, type: ToastType = 'ok') {
 }
 export let MODAL: { id: number; node: ReactNode; locked: boolean } | null = null;
 export const openModal = (node: ReactNode, locked = false) => { MODAL = { id: ++uid, node, locked }; emit(); };
+/** A document in the print preview. It lies over an open dialog, so the dialog is still there afterwards. */
+export interface PrintJob { html: string; landscape: boolean; title: string; edit: boolean }
+export let PRINT: PrintJob | null = null;
+export const openPrint = (j: PrintJob) => { PRINT = j; emit(); };
+export const closePrint = () => { if (PRINT) { PRINT = null; emit(); } };
 export const closeModal = () => { if (MODAL) { MODAL = null; emit(); } };

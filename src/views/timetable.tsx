@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Cancel, F, Head, Ic, KidSwitch, Modal, Sel, T, useForm, type Opt } from '@/components/ui';
 import { Cl, clsShort, isAdmin, meS, meT, myClass, PERIODS, role, Te, teacherFor, todayName, ttCells } from '@/lib/core';
-import { printHTML } from '@/lib/print';
+import { printHTML, top } from '@/lib/print';
 import { closeModal, DB, openModal, save, setUI, toast, UI } from '@/lib/store';
 import type { Tone } from '@/lib/types';
 import { DAYS, esc } from '@/lib/util';
@@ -25,7 +25,7 @@ function CellForm({ cid, day, p }: { cid: string; day: string; p: number }) {
 }
 function printTT(view: string, title: string) {
   const td = 'border:1px solid #000;padding:6px;text-align:center', br = `<td style="${td};background:#eee;width:16px"></td>`;
-  printHTML(`<div class="paper"><h2 style="text-align:center;margin:0">${esc(DB.school.name)}</h2><p style="text-align:center;margin:4px 0 12px"><b>${esc(title)}</b></p><table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="background:#eee"><th style="${td}">Day</th>${PERIODS.map((x, i) => (i === 4 ? `<th style="${td};font-size:9px">Break</th>` : '') + `<th style="${td}">P${i + 1}<br><span style="font-weight:normal">${x}</span></th>`).join('')}</tr>${DAYS.map((d) => `<tr><td style="${td}"><b>${d}</b></td>${ttCells(view, d).map((c, i) => (i === 4 ? br : '') + `<td style="${td}">${c ? `<b>${esc(c.sub)}</b><br>${esc(c.who)}` : ''}</td>`).join('')}</tr>`).join('')}</table></div>`, true);
+  printHTML(`<div class="paper" data-doc="${esc(title)}">${top(54, `<h2 style="text-align:center;margin:0">${esc(DB.school.name)}</h2>`)}<p style="text-align:center;margin:4px 0 12px"><b>${esc(title)}</b></p><table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="background:#eee"><th style="${td}">Day</th>${PERIODS.map((x, i) => (i === 4 ? `<th style="${td};font-size:9px">Break</th>` : '') + `<th style="${td}">P${i + 1}<br><span style="font-weight:normal">${x}</span></th>`).join('')}</tr>${DAYS.map((d) => `<tr><td style="${td}"><b>${d}</b></td>${ttCells(view, d).map((c, i) => (i === 4 ? br : '') + `<td style="${td}">${c ? `<b>${esc(c.sub)}</b><br>${esc(c.who)}` : ''}</td>`).join('')}</tr>`).join('')}</table></div>`, true);
 }
 
 export function Timetable() {
