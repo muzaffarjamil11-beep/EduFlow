@@ -84,8 +84,8 @@ export function SchoolPortal({ code }: { code: string }) {
   const router = useRouter();
   return (
     <div className="min-h-dvh flex flex-col">
-      <div className="hero-bg"><div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 on-brand"><Brand c="text-lg" logo="w-9 h-9" /><div className="flex items-center gap-2"><TopCtl /><button onClick={() => router.push('/')} className="btn btn-ghost"><Ic n="left" /><span className="hidden sm:inline">EduFlow home</span></button></div></div>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-28 on-brand"><p className="text-sm text-slate-300">School portal</p><h1 className="text-3xl md:text-5xl font-extrabold text-white mt-2 leading-tight">{!ready ? 'Loading…' : r ? r.name : 'School not found'}</h1>
+      <div className="hero-bg"><div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 on-brand"><Brand c="text-lg" logo="w-9 h-9" /><div className="flex items-center gap-2"><TopCtl /><button onClick={() => router.push('/')} className="btn btn-ghost"><Ic n="left" /><span className="hidden sm:inline">EduFlow home</span></button></div></div>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-28 on-brand"><p className="text-sm text-slate-300">School portal</p><h1 className="text-3xl md:text-5xl font-extrabold text-white mt-2 leading-tight">{!ready ? 'Loading…' : r ? r.name : 'School not found'}</h1>
           {r && <div className="mt-7"><p className="text-sm font-semibold text-slate-200 mb-3">Choose your portal</p><PortalTabs v={login.v.portal} on={login.pick} /></div>}
           {ready && <p className="text-sm text-slate-300 mt-3 max-w-xl">{r ? 'Sign in with the username and password your school gave you. Teachers, parents and the accountant each see their own portal.' : 'This school link is not valid on this device. Check the link with your school office.'}</p>}</div></div>
       <div className="max-w-md w-full mx-auto px-4 sm:px-6 -mt-14 pb-16 relative">

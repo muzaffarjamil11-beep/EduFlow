@@ -20,12 +20,12 @@ export default function Home() {
   useEffect(() => { if (ready) up({ code: lastCode() }); /* once, after the browser data has loaded */ }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const reg = () => router.push('/register');
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const wrap = 'max-w-6xl mx-auto px-4 sm:px-6';
+  const wrap = 'max-w-[1440px] mx-auto px-4 sm:px-6';
   return (
     <div className="min-h-dvh">
       <section className="hero-bg"><div className={wrap}>
         <header className="py-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 on-brand"><Brand />
-          <nav className="hidden lg:flex items-center gap-7 text-sm text-slate-200">{[['features', 'Features'], ['how', 'How it works'], ['demo', 'Demo'], ['pricing', 'Pricing'], ['faq', 'FAQ']].map((x) => <a key={x[0]} href={'#' + x[0]} className="hover:text-white">{x[1]}</a>)}</nav>
+          <nav className="hidden lg:flex items-center gap-7 text-sm text-slate-200">{[['features', 'Features'], ['how', 'How it works'], ['demo', 'Demo'], ['pricing', 'Pricing'], ['faq', 'FAQ']].map((x) => <a key={x[0]} href={'#' + x[0]} onClick={(e) => { e.preventDefault(); jump(x[0]); history.replaceState(history.state, '', '#' + x[0]); }} className="hover:text-white">{x[1]}</a>)}</nav>
           <div className="flex items-center gap-2"><TopCtl /><button onClick={() => jump('signin')} className="btn btn-ghost hidden sm:inline-flex">Sign in</button><button onClick={reg} className="btn btn-gold hidden md:inline-flex">Register your school</button></div></header>
         <div className="on-brand pt-2 pb-6 sm:pb-8"><p className="text-sm font-semibold text-slate-200 mb-3">Choose your portal</p><PortalTabs v={login.v.portal} on={(k) => { login.pick(k); if (innerWidth < 1024) jump('signin'); }} /></div>
         <div className="grid lg:grid-cols-5 gap-10 items-center pt-2 sm:pt-4 pb-16 sm:pb-20">
