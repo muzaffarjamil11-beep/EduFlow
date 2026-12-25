@@ -8,10 +8,10 @@ export type LimitKey = keyof typeof LIMITS;
 export type Extra = 'paper' | 'bulk' | 'online';
 
 export const PLANS: { name: string; price: number; about: string; points: string[] }[] = [
-  { name: 'Standard', price: 2000, about: 'For small and medium schools', points: [`Up to ${LIMITS.students} students`, `Up to ${LIMITS.teachers} teachers`, `${LIMITS.accountants} accountant login`, 'Attendance, fees, exams, timetable, diary and syllabus', 'Portals for teachers and parents', 'WhatsApp messages one by one, and absent alerts'] },
-  { name: 'Premium', price: 3000, about: 'Everything, with no limits', points: ['Unlimited students and teachers', 'Unlimited accountant logins', 'Everything in Standard', 'Exam Paper Builder', 'Bulk WhatsApp: one message to everyone', 'Parents can pay fees online'] },
+  { name: 'Standard', price: 2000, about: 'For small and medium schools', points: [`Up to ${LIMITS.students} students`, `Up to ${LIMITS.teachers} teachers`, `${LIMITS.accountants} accountant login`, 'Attendance, fees, exams, timetable, diary and syllabus', 'Portals for teachers and parents', 'Absent alerts and single messages on WhatsApp and SMS'] },
+  { name: 'Premium', price: 3000, about: 'Everything, with no limits', points: ['Unlimited students and teachers', 'Unlimited accountant logins', 'Everything in Standard', 'Exam Paper Builder', 'Bulk messages: one list for the whole school', 'Parents can pay fees online'] },
 ];
-export const EXTRAS: Record<Extra, string> = { paper: 'The Exam Paper Builder', bulk: 'Bulk WhatsApp', online: 'Online fee payment' };
+export const EXTRAS: Record<Extra, string> = { paper: 'The Exam Paper Builder', bulk: 'Bulk messaging', online: 'Online fee payment' };
 
 export const onTrial = () => DB.plan.status === 'Trial';
 export const trialLeft = () => Math.max(0, diffDays(TODAY(), DB.plan.trialEnds));

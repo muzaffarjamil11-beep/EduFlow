@@ -10,6 +10,7 @@ import { THEME_SCRIPT, themeVars } from '@/lib/theme';
 
 export const metadata: Metadata = {
   title: { default: 'EduFlow.pk - Pakistani School & College ERP', template: '%s · EduFlow.pk' },
+  applicationName: 'EduFlow', appleWebApp: { capable: true, title: 'EduFlow', statusBarStyle: 'black' }, icons: { apple: '/icon-180.png' },
   description: 'Attendance, fees, exams, timetables and parent updates in one simple system for Pakistani schools and colleges.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0b1120' };

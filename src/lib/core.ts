@@ -87,8 +87,11 @@ export function logAct(text: string, icon = 'bell') { DB.activity = [{ ts: new D
 /** Adds a message to the WhatsApp log. Real delivery needs the WhatsApp API on a server. */
 export function sendWA(to: string, phone: string, text: string, type: string) {
   if (!DB.school.whatsappOn) { toast('WhatsApp gateway is OFF in Settings', 'warn'); return false; }
-  DB.messages = [{ id: 'M-' + nextId('M'), ts: new Date().toISOString(), to, phone, text, type, status: 'Logged' }, ...DB.messages].slice(0, 300);
+  logMsg(to, phone, text, type);
   return true;
+}
+export function logMsg(to: string, phone: string, text: string, type: string, status = 'Logged') {
+  DB.messages = [{ id: 'M-' + nextId('M'), ts: new Date().toISOString(), to, phone, text, type, status }, ...DB.messages].slice(0, 300);
 }
 
 /* ---------- fees ---------- */

@@ -7,6 +7,7 @@ import { changePassword, go, homeView, setRouter, signOut } from '@/lib/session'
 import { closeModal, currentUser, DB, lastCode, MODAL, openModal, save, toast, useReady } from '@/lib/store';
 import { applyTheme, curMode, themeColor, THEMES } from '@/lib/theme';
 import { ago, fmtDate, plural } from '@/lib/util';
+import { InstallButton } from './install';
 import { openProfile } from './people';
 import { TopCtl } from './public';
 import { Av, F, Ic, In, Logo, Modal } from './ui';
@@ -105,7 +106,7 @@ function Header({ view, menu }: { view: string; menu: () => void }) {
             {(admin ? DB.activity.slice(0, 10).map((a) => ({ i: a.icon, t: a.text, s: ago(a.ts) })) : upcoming(6).map((n) => ({ i: 'cal', t: n.title, s: fmtDate(n.date) }))).map((a, i) => <div key={i} className="px-4 py-2.5 flex gap-3 text-xs"><span className="text-indigo-400 mt-0.5"><Ic n={a.i} /></span><div><p className="text-slate-200">{a.t}</p><p className="text-[10px] text-slate-500">{a.s}</p></div></div>)}
             {admin && !DB.activity.length && <p className="p-4 text-slate-500 text-xs">No activity yet</p>}</div>{!admin && <button className="btn btn-s w-full !rounded-t-none" onClick={() => { close(); go('notices'); }}>Events & Notices</button>}</>}</Drop>
         <Drop label="Account" c="flex items-center gap-3 text-left sm:border-l border-slate-800 sm:pl-3" w="sm:w-56" btn={<><span className="text-right hidden xl:block"><span className="block text-xs font-bold text-slate-200">{meName()}</span><span className="block text-[10px] text-slate-400">{meLabel()}</span></span><Av name={meName()} c="w-9 h-9 text-xs" /></>}>
-          {() => <div className="p-1.5 text-xs"><div className="px-3 py-2"><p className="font-bold text-slate-100 truncate">{meName()}</p><p className="text-[11px] text-slate-400">{meLabel()}</p><p className="text-[10px] text-slate-500 mt-0.5">{DB.school.short} · {DB.school.code}</p></div><div className="border-t border-slate-800 my-1" /><button onClick={signOut} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-rose-400"><Ic n="logout" /><span>Sign out</span></button></div>}</Drop>
+          {() => <div className="p-1.5 text-xs"><div className="px-3 py-2"><p className="font-bold text-slate-100 truncate">{meName()}</p><p className="text-[11px] text-slate-400">{meLabel()}</p><p className="text-[10px] text-slate-500 mt-0.5">{DB.school.short} · {DB.school.code}</p></div><div className="border-t border-slate-800 my-1" /><InstallButton className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-slate-200" /><button onClick={signOut} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-rose-400"><Ic n="logout" /><span>Sign out</span></button></div>}</Drop>
       </div>
     </header>
   );

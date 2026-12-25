@@ -1,13 +1,14 @@
 'use client';
 import { openEnroll } from '@/components/people';
 import { Badge, Cancel, clsOpts, confirmBox, F, Head, Ic, In, Kpi, Modal, Sel, T, useForm } from '@/components/ui';
-import { clsName, clsShort, logAct, sendWA } from '@/lib/core';
+import { openSender } from '@/components/send';
+import { clsName, clsShort, logAct } from '@/lib/core';
 import { closeModal, DB, nextId, openModal, save, toast } from '@/lib/store';
 import type { Inquiry, Tone } from '@/lib/types';
 import { addDays, fmtDate, normPhone, TODAY, waLink } from '@/lib/util';
 
 const STAGES: [Inquiry['stage'], Tone][] = [['Inquiry', 'sky'], ['Test Scheduled', 'amber'], ['Approved', 'violet'], ['Enrolled', 'emerald']];
-const notify = (i: Inquiry, text: string) => sendWA(i.father, i.phone, `Assalamu Alaikum ${i.father}, ${text} - ${DB.school.short}`, 'Admission');
+const notify = (i: Inquiry, text: string) => openSender('Message to guardian', [{ to: i.father, phone: i.phone, about: i.name, type: 'Admission', text: `Assalamu Alaikum ${i.father}, ${text} - ${DB.school.short}` }]);
 
 function InquiryForm() {
   const f = useForm({ name: '', father: '', phone: '', classId: DB.classes[0].id, note: '' });
@@ -23,15 +24,15 @@ function TestForm({ i }: { i: Inquiry }) {
   function submit() {
     if (!f.v.d) return toast('Pick a date', 'err');
     i.test = f.v.d; i.stage = 'Test Scheduled';
-    notify(i, `admission test for ${i.name} (${clsName(i.classId)}) is scheduled on ${fmtDate(f.v.d)} at ${DB.school.short}. Please arrive 15 minutes early.`);
-    logAct(`Admission test scheduled: ${i.name}`, 'cal'); save(); closeModal(); toast('Test scheduled & guardian notified');
+    const text = `admission test for ${i.name} (${clsName(i.classId)}) is scheduled on ${fmtDate(f.v.d)} at ${DB.school.short}. Please arrive 15 minutes early.`;
+    logAct(`Admission test scheduled: ${i.name}`, 'cal'); save(); closeModal(); toast('Test scheduled'); notify(i, text);
   }
-  return <Modal t="Schedule Admission Test" i="cal" size="max-w-md" foot={<><Cancel /><button className="btn btn-p" onClick={submit}>Schedule & Notify</button></>}><p className="text-slate-300">Test for <b>{i.name}</b> ({clsName(i.classId)}). A WhatsApp invitation will be sent to {i.father}.</p><F l="Test Date"><In type="date" min={TODAY()} {...f.r('d')} /></F></Modal>;
+  return <Modal t="Schedule Admission Test" i="cal" size="max-w-md" foot={<><Cancel /><button className="btn btn-p" onClick={submit}>Schedule & Notify</button></>}><p className="text-slate-300">Test for <b>{i.name}</b> ({clsName(i.classId)}). Next, send the invitation to {i.father} on WhatsApp or SMS.</p><F l="Test Date"><In type="date" min={TODAY()} {...f.r('d')} /></F></Modal>;
 }
 function approve(i: Inquiry) {
   i.stage = 'Approved';
   notify(i, `congratulations! ${i.name} has been approved for admission to ${clsName(i.classId)}. Please visit the office to complete enrollment.`);
-  logAct(`Admission approved: ${i.name}`, 'check'); save(); toast('Marked approved & guardian notified');
+  logAct(`Admission approved: ${i.name}`, 'check'); save(); toast('Marked approved');
 }
 
 export function Admissions() {

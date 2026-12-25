@@ -1,8 +1,9 @@
 'use client';
 import { Badge, Cancel, Chip, confirmBox, F, Head, Ic, In, Modal, Sel, Stats, Tbl, useForm } from '@/components/ui';
 import { MarkBox } from '@/components/marks';
+import { openSender } from '@/components/send';
 import { allow } from '@/components/upgrade';
-import { Cl, classStudents, ctxFor, examHasMarks, examsOfClass, logAct, markOf, ranks, resultOf, S, sendWA, setMark, first } from '@/lib/core';
+import { Cl, classStudents, ctxFor, examHasMarks, examsOfClass, logAct, markOf, ranks, resultOf, S, setMark, first } from '@/lib/core';
 import { dmcHTML, printHTML, sheetHTML } from '@/lib/print';
 import { closeModal, DB, nextId, openModal, save, setUI, toast, UI } from '@/lib/store';
 import type { Exam, Tone } from '@/lib/types';
@@ -26,7 +27,7 @@ export function Exams() {
   if (!ex) return <Head t="Exams & Results" s="Create your first exam to begin entering marks.">{create}</Head>;
   const list = classStudents(c.id), subs = ex.scope ? [ex.scope.sub] : c.subjects, rk = ranks(ex.id, c.id), res = list.map((s) => ({ s, r: resultOf(ex.id, s.id) })), done = res.filter((x) => x.r.complete);
   const top = Object.entries(rk).filter(([, v]) => v <= 3).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([id, v]) => `${ordinal(v)} ${first(S(id)!.name)}`).join(' · ');
-  const send = () => { if (!allow('bulk')) return; if (!done.length) return toast('No complete results to send yet', 'warn'); confirmBox('Send results', <>Send the result of <b>{ex.name}</b> to <b>{done.length}</b> guardians of {c.name}?</>, () => { let n = 0; for (const { s, r } of done) { if (!sendWA(s.father, s.phone, fill(DB.templates.result, { ...ctxFor(s), exam: ex.name, percent: r.pct.toFixed(1), grade: r.grade[0], position: ordinal(rk[s.id]) }), 'Result')) break; n++; } if (n) { logAct(`Results sent to ${n} guardians (${ex.name})`, 'award'); save(); toast(`Results sent to ${n} guardians via WhatsApp`); } }, 'Send'); };
+  const send = () => { if (!allow('bulk')) return; if (!done.length) return toast('No complete results to send yet', 'warn'); openSender('Send results', done.map(({ s, r }) => ({ to: s.father, phone: s.phone, about: s.name, type: 'Result', text: fill(DB.templates.result, { ...ctxFor(s), exam: ex.name, percent: r.pct.toFixed(1), grade: r.grade[0], position: ordinal(rk[s.id]) }) }))); };
   return (
     <>
       <Head t="Exams & Results" s="Create exams, enter subject-wise marks, auto-grade (BISE scale), rank and print DMCs.">{create}</Head>

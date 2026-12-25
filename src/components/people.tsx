@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
 import {
-  ATT, attCol, attOn, canViewProfile, Cl, clsName, clsShort, createLogin, credMsg, credPhone, inchargeOf, isAdmin, isFin, latestTerm, logAct, makeVoucher, myClass,
+  ATT, attCol, attOn, canViewProfile, Cl, clsName, clsShort, createLogin, credMsg, credPhone, inchargeOf, isAdmin, isFin, latestTerm, logAct, logMsg, makeVoucher, myClass,
   nextRoll, portalLink, ranks, resultOf, role, ROLES, S, seatsLeft, sendWA, ST_COL, stuAttPct, stuOutstanding, stuVouchers, Te, testsFor, userOf, vBal, vFine, vStatus, vTotal, meName,
 } from '@/lib/core';
 import { credSlip, dmcHTML, idCardHTML, printHTML, slcHTML, voucherHTML } from '@/lib/print';
 import { closeModal, currentUser, DB, nextId, openModal, save, toast } from '@/lib/store';
 import type { AttRec, Teacher, User } from '@/lib/types';
-import { addDays, curMonth, fmtDate, fmtTime, monthCells, monthLabel, normPhone, ordinal, pd, pkr, TODAY, waLink } from '@/lib/util';
+import { addDays, curMonth, fmtDate, fmtTime, monthCells, monthLabel, normPhone, ordinal, pd, pkr, smsLink, TODAY, waLink } from '@/lib/util';
 import { openCollect, openJurmana } from './money';
 import { roomFor } from './upgrade';
 import { Av, Badge, Box, Cancel, Chart, Check, confirmBox, Empty, F, Ic, In, Modal, Seg, Sel, Tbl, useForm, WeekHead } from './ui';
@@ -17,9 +17,9 @@ export const copy = (t: string, msg: string) => { const no = () => toast('Copy n
 /* ---------- login card ---------- */
 function Creds({ u }: { u: User }) {
   const to = u.role === 'parent' ? S(u.ref)?.father || u.name : u.name, ph = credPhone(u);
-  const send = () => { if (!ph) return toast('No phone number on file', 'warn'); if (sendWA(to, ph, credMsg(u), 'Portal Login')) { save(); window.open(waLink(ph, credMsg(u)), '_blank', 'noopener'); } };
+  const send = () => { if (!ph) return toast('No phone number on file', 'warn'); logMsg(to, ph, credMsg(u), 'Portal Login', 'WhatsApp'); save(); window.open(waLink(ph, credMsg(u)), '_blank', 'noopener'); };
   return (
-    <Modal t="Portal login ready" i="key" size="max-w-md" foot={<><button className="btn btn-s" onClick={() => copy(credMsg(u), 'Login details copied')}><Ic n="copy" c="w-3.5 h-3.5" /> Copy</button><button className="btn btn-s" onClick={() => printHTML(credSlip(u.id))}><Ic n="print" c="w-3.5 h-3.5" /> Print slip</button><button className="btn btn-g" onClick={send}><Ic n="chat" c="w-3.5 h-3.5" /> Send on WhatsApp</button></>}>
+    <Modal t="Portal login ready" i="key" size="max-w-md" foot={<><button className="btn btn-s" onClick={() => copy(credMsg(u), 'Login details copied')}><Ic n="copy" c="w-3.5 h-3.5" /> Copy</button><button className="btn btn-s" onClick={() => printHTML(credSlip(u.id))}><Ic n="print" c="w-3.5 h-3.5" /> Print slip</button><button className="btn btn-g" onClick={send}><Ic n="chat" c="w-3.5 h-3.5" /> Send on WhatsApp</button>{ph && <a className="btn btn-s" href={smsLink(ph, credMsg(u))} onClick={() => { logMsg(to, ph, credMsg(u), 'Portal Login', 'SMS'); save(); }}><Ic n="phone" c="w-3.5 h-3.5" /> SMS</a>}</>}>
       <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2"><p className="text-[11px] text-slate-400">{ROLES[u.role].label} · {u.name}</p>
         <div className="grid grid-cols-2 gap-3">{[['School code', DB.school.code, 'text-white'], ['Username', u.username, 'text-white'], ['Temporary password', u.pass, 'text-amber-300']].map((x) => <div key={x[0]}><p className="text-slate-500">{x[0]}</p><p data-notr className={`font-mono text-base font-bold break-all ${x[2]}`}>{x[1]}</p></div>)}</div>
         <p className="text-[11px] text-slate-500 break-all">Sign-in link: {portalLink(DB.school.code)}</p></div>

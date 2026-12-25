@@ -1,25 +1,21 @@
 'use client';
 import { useState } from 'react';
-import { activeStudents, applyPayment, Cl, clsShort, ctxFor, daysLate, defaulters, dueDate, logAct, makeVoucher, openVouchers, payCalc, S, sendWA, stuOutstanding, Te, vBal, vFine, Vo, vStatus, vTotal } from '@/lib/core';
+import { activeStudents, applyPayment, Cl, clsShort, ctxFor, daysLate, defaulters, dueDate, logAct, makeVoucher, openVouchers, payCalc, S, stuOutstanding, Te, vBal, vFine, Vo, vStatus, vTotal } from '@/lib/core';
 import { printHTML, receiptHTML, slipHTML } from '@/lib/print';
 import { closeModal, DB, nextId, openModal, save, setUI, toast, useStore } from '@/lib/store';
 import type { Student } from '@/lib/types';
 import { addDays, addMonths, curMonth, fill, monthLabel, num, pkr, plural, sum, TODAY } from '@/lib/util';
+import { openSender, type Outgoing } from './send';
 import { allow } from './upgrade';
 import { Av, Cancel, Check, clsOpts, confirmBox, F, Ic, In, Line, Modal, Sel, Stats, Tbl, useForm } from './ui';
 
 /* ---------- reminders ---------- */
-const remind = (s: Student) => sendWA(s.father, s.phone, fill(DB.templates.fee, ctxFor(s)), 'Fee Reminder');
-export function remindStudent(sid: string) { const s = S(sid)!; if (remind(s)) { save(); toast(`Fee reminder sent to ${s.father}`); } }
+const remind = (s: Student): Outgoing => ({ to: s.father, phone: s.phone, about: s.name, type: 'Fee Reminder', text: fill(DB.templates.fee, ctxFor(s)) });
+export const remindStudent = (sid: string) => openSender('Fee reminder', [remind(S(sid)!)]);
 function remindMany(list: Student[], what: string) {
   if (!allow('bulk')) return;
   if (!list.length) return toast('No unpaid vouchers', 'warn');
-  confirmBox('Broadcast fee reminders', <>Send a WhatsApp fee reminder to <b>{list.length}</b> guardians?</>, () => {
-    let n = 0;
-    for (const s of list) { if (!remind(s)) break; n++; }
-    if (!n) return;
-    logAct(`${what} sent to ${n} guardians`, 'chat'); save(); toast(`${what} sent to ${n} guardians`);
-  }, 'Send to all');
+  openSender(what, list.map(remind));
 }
 export const broadcastReminders = () => remindMany(activeStudents().filter((s) => stuOutstanding(s.id) > 0), 'Fee reminders');
 export const noticeOverdue = () => remindMany(defaulters().map((x) => x.s), 'Overdue notices');
@@ -33,8 +29,9 @@ function Collect({ vid }: { vid: string }) {
     if (amt <= 0) return toast('Enter an amount', 'err');
     if (amt > bal + 0.5) return toast(`Amount exceeds balance of ${pkr(bal)}`, 'err');
     const p = applyPayment(v, amt, f.v.method, f.s('ref'), f.v.date && f.v.date <= TODAY() ? f.v.date : TODAY());
-    if (f.v.wa) sendWA(s.father, s.phone, `Assalamu Alaikum ${s.father}, we received PKR ${num(amt)} for ${s.name} (${monthLabel(v.month)}) via ${f.v.method}. Receipt No: ${p.receipt}. Balance: PKR ${num(vBal(v))}. JazakAllah. - ${sc.short}`, 'Payment Receipt');
+    const text = `Assalamu Alaikum ${s.father}, we received PKR ${num(amt)} for ${s.name} (${monthLabel(v.month)}) via ${f.v.method}. Receipt No: ${p.receipt}. Balance: PKR ${num(vBal(v))}. JazakAllah. - ${sc.short}`;
     logAct(`Fee collected: ${s.name} - ${pkr(amt)} (${f.v.method})`, 'wallet'); save(); closeModal(); toast(`${pkr(amt)} received · Receipt ${p.receipt}`);
+    if (f.v.wa) openSender('Send receipt', [{ to: s.father, phone: s.phone, about: s.name, type: 'Payment Receipt', text }]);
     if (print) printHTML(receiptHTML(p.id));
   }
   return (
@@ -64,10 +61,11 @@ function Jurmana({ sid }: { sid?: string }) {
     if (amt <= 0) return toast('Enter a valid amount', 'err');
     const item = { label: 'Jurmana: ' + reason, amt, kind: 'jurmana' }, v = openVouchers(s.id).pop();
     if (v) v.items.push(item); else makeVoucher(s, curMonth(), [item], addDays(TODAY(), 7)).concession = 0;
-    if (f.v.wa) sendWA(s.father, s.phone, fill(DB.templates.fine, { ...ctxFor(s), amount: num(amt), reason }), 'Jurmana');
+    const text = fill(DB.templates.fine, { ...ctxFor(s), amount: num(amt), reason });
     logAct(`Jurmana PKR ${num(amt)} applied: ${s.name} (${reason})`, 'alert'); save(); closeModal(); toast(`Jurmana of ${pkr(amt)} applied on ${s.name}`);
+    if (f.v.wa) openSender('Send fine notice', [{ to: s.father, phone: s.phone, about: s.name, type: 'Jurmana', text }]);
   }
-  return <Modal t="Apply Student Jurmana (Fine)" i="alert" size="max-w-md" foot={<><Cancel /><button className="btn btn-a" onClick={submit}>Apply Jurmana</button></>}><F l="Student"><Sel {...f.r('sid')} o={list.map((s) => [s.id, `${s.name} (Roll ${s.id})`])} /></F><F l="Reason"><Sel {...f.r('reason')} o={['Uniform / Grooming Violation', 'Uninformed Absence', 'Late Arrival (repeated)', 'Library Book Damaged', 'Misconduct']} /></F><F l="Fine Amount (PKR)"><In type="number" min="1" {...f.r('amt')} /></F><Check box={false} {...f.ck('wa')}>Notify guardian on WhatsApp</Check><p className="text-slate-500">The fine is added to the student&apos;s open voucher so it is collected with the monthly fee.</p></Modal>;
+  return <Modal t="Apply Student Jurmana (Fine)" i="alert" size="max-w-md" foot={<><Cancel /><button className="btn btn-a" onClick={submit}>Apply Jurmana</button></>}><F l="Student"><Sel {...f.r('sid')} o={list.map((s) => [s.id, `${s.name} (Roll ${s.id})`])} /></F><F l="Reason"><Sel {...f.r('reason')} o={['Uniform / Grooming Violation', 'Uninformed Absence', 'Late Arrival (repeated)', 'Library Book Damaged', 'Misconduct']} /></F><F l="Fine Amount (PKR)"><In type="number" min="1" {...f.r('amt')} /></F><Check box={false} {...f.ck('wa')}>Notify guardian on WhatsApp or SMS</Check><p className="text-slate-500">The fine is added to the student&apos;s open voucher so it is collected with the monthly fee.</p></Modal>;
 }
 export function openJurmana(sid?: string) { if (!activeStudents().length) return toast('Enroll students first', 'warn'); openModal(<Jurmana sid={sid} />); }
 

@@ -69,4 +69,4 @@ export function applyTheme(key: string, mode: Mode) {
   put(MODE_KEY, mode); put(THEME_KEY, key); put(VARS_KEY, css);
 }
 /** Runs before first paint so the saved colours never flash. */
-export const THEME_SCRIPT = `try{var d=document.documentElement,v=localStorage.getItem('${VARS_KEY}'),m=localStorage.getItem('${MODE_KEY}');if(v)d.style.cssText=v;if(m==='light'){d.classList.remove('dark');d.classList.add('light')}if(localStorage.getItem('${LANG_KEY}')==='ur')d.lang='ur'}catch(e){}`;
+export const THEME_SCRIPT = `addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__install=e});try{var d=document.documentElement,v=localStorage.getItem('${VARS_KEY}'),m=localStorage.getItem('${MODE_KEY}');if(v)d.style.cssText=v;if(m==='light'){d.classList.remove('dark');d.classList.add('light')}if(localStorage.getItem('${LANG_KEY}')==='ur')d.lang='ur'}catch(e){}`;

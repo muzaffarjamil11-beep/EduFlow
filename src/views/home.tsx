@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { PortalTabs, SignInCard, TopCtl, useLogin, usePublicPage } from '@/components/public';
 import { Brand, Ic } from '@/components/ui';
+import { InstallButton } from '@/components/install';
 import { PlanPoints } from '@/components/upgrade';
 import { PLANS } from '@/lib/plans';
 import { lastCode } from '@/lib/store';
@@ -30,7 +31,7 @@ export default function Home() {
         <div className="on-brand pt-2 pb-6 sm:pb-8"><p className="text-sm font-semibold text-slate-200 mb-3">Choose your portal</p><PortalTabs v={login.v.portal} on={(k) => { login.pick(k); if (innerWidth < 1024) jump('signin'); }} /></div>
         <div className="grid lg:grid-cols-5 gap-10 items-center pt-2 sm:pt-4 pb-16 sm:pb-20">
           <div className="lg:col-span-3 on-brand min-w-0"><h1 className="text-4xl md:text-6xl font-extrabold text-white leading-[1.05]">Run your whole school from one place.</h1><p className="text-base sm:text-lg text-slate-200 mt-5 max-w-xl">Attendance, fees, exams, timetables and parent updates in one simple system. Every school gets its own private portal, school code and brand colour.</p>
-            <div className="flex flex-wrap gap-3 mt-8"><button onClick={reg} className="btn btn-gold !py-3 !px-6 !text-sm">Register your school</button><button onClick={() => jump('pricing')} className="btn btn-ghost !py-3 !px-6 !text-sm">See plans and prices</button></div>
+            <div className="flex flex-wrap gap-3 mt-8"><button onClick={reg} className="btn btn-gold !py-3 !px-6 !text-sm">Register your school</button><button onClick={() => jump('pricing')} className="btn btn-ghost !py-3 !px-6 !text-sm">See plans and prices</button><InstallButton className="btn btn-ghost !py-3 !px-6 !text-sm" /></div>
             <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-8 max-w-lg text-sm text-slate-200">{['7-day free trial', 'No setup fee', 'WhatsApp alerts', 'Made for Pakistani schools'].map((x) => <span key={x} className="flex items-center gap-2"><Ic n="check" c="w-4 h-4 text-indigo-400" /><span>{x}</span></span>)}</div></div>
           <div className="lg:col-span-2 min-w-0 scroll-mt-4" id="signin"><SignInCard login={login} sub="Choose your portal above, then enter the login your school gave you." foot={<p className="text-sm text-slate-400 mt-5 pt-4 border-t border-slate-800"><span>New school?</span> <button onClick={reg} className="font-bold text-indigo-400 hover:underline">Register your school</button></p>} /></div>
         </div></div></section>

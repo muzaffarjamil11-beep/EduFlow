@@ -62,6 +62,8 @@ export const normPhone = (p: string) => {
 };
 const waNum = (p: string) => { const n = (p || '').replace(/\D/g, ''); return n.startsWith('0') ? '92' + n.slice(1) : n; };
 export const waLink = (p: string, t: string) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
+/** `?&body=` is understood by both Android and iPhone. */
+export const smsLink = (p: string, t: string) => `sms:+${waNum(p)}?&body=${encodeURIComponent(t)}`;
 export const fill = (tpl: string, ctx: Record<string, any>) => tpl.replace(/\{(\w+)\}/g, (m, k) => (ctx[k] !== undefined ? ctx[k] : m));
 
 export function download(name: string, text: string, mime = 'text/plain') {
