@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { can, clsShort, isAdmin, meLabel, meName, myClass, NAV, navOf, role, upcoming, visibleStudents } from '@/lib/core';
 import { onTrial, trialLeft, trialOver } from '@/lib/plans';
 import { changePassword, go, homeView, setRouter, signOut } from '@/lib/session';
-import { closeModal, currentUser, DB, lastCode, MODAL, openModal, save, toast, useReady } from '@/lib/store';
+import { STATE } from '@/lib/sync';
+import { CLOUD, closeModal, currentUser, DB, lastCode, MODAL, openModal, save, toast, useReady } from '@/lib/store';
 import { applyTheme, curMode, themeColor, THEMES } from '@/lib/theme';
 import { ago, fmtDate, plural } from '@/lib/util';
 import { InstallButton } from './install';
@@ -21,10 +22,10 @@ const TABS: Record<string, [string, string][]> = {
 };
 
 function ForcePass() {
-  const [a, setA] = useState(''), [b, setB] = useState(''), [err, setErr] = useState('');
+  const [a, setA] = useState(''), [b, setB] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   return (
-    <Modal t="Set your own password" i="lock" size="max-w-sm" lock foot={<><button className="btn btn-s" onClick={signOut}>Sign out</button><button form="fpForm" className="btn btn-p">Save password</button></>}>
-      <form id="fpForm" className="space-y-3" onSubmit={(e) => { e.preventDefault(); const m = changePassword(a, b); setErr(m || ''); if (!m) { closeModal(); toast('Password updated'); } }}>
+    <Modal t="Set your own password" i="lock" size="max-w-sm" lock foot={<><button className="btn btn-s" onClick={signOut}>Sign out</button><button form="fpForm" disabled={busy} className="btn btn-p">{busy ? 'Saving...' : 'Save password'}</button></>}>
+      <form id="fpForm" className="space-y-3" onSubmit={async (e) => { e.preventDefault(); if (busy) return; setBusy(true); const m = await changePassword(a, b); setBusy(false); setErr(m || ''); if (!m) { closeModal(); toast('Password updated'); } }}>
         <p className="text-slate-400">You signed in with a temporary password. Choose a new password to continue.</p>
         <F l="New password"><Pw autoFocus value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" /></F>
         <F l="Confirm new password"><Pw value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" /></F>
@@ -99,6 +100,7 @@ function Header({ view, menu }: { view: string; menu: () => void }) {
       </div>
       <div className="flex items-center gap-2 md:gap-3 shrink-0">
         {can('messages') && <button onClick={() => go('messages')} className="hidden lg:flex btn btn-g"><Ic n="chat" /> <span>WhatsApp Center</span></button>}
+        {CLOUD && STATE !== 'ok' && <span role="status" className={`text-[10px] sm:text-xs font-semibold ${STATE === 'offline' ? 'text-rose-400' : 'text-slate-400'}`}>{STATE === 'offline' ? 'Not saved' : 'Saving...'}</span>}
         <TopCtl compact />
         {admin && <Drop label="Brand colour" c={`${ICO} !hidden sm:!flex`} w="sm:w-72" btn={<Ic n="palette" />}>{(close) => <div className="p-4"><p className="text-sm font-bold text-slate-100 mb-1">Brand colour</p><p className="text-xs text-slate-400 mb-3">Everyone in your school sees this colour.</p><ThemePick after={close} /></div>}</Drop>}
         <Drop label={admin ? 'Recent Activity' : 'Upcoming Events'} c={ICO} w="sm:w-80" onOpen={seen} btn={<><Ic n="bell" />{unread > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-[9px] font-bold flex items-center justify-center" style={{ color: '#fff' }}>{Math.min(unread, 9)}</span>}</>}>

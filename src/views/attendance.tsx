@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { openSender, type Outgoing } from '@/components/send';
 import { Av, Badge, Head, Ic, In, Seg, Sel, Stats, Tbl } from '@/components/ui';
 import { Cl, classStudents, clsName, ctxFor, isAdmin, isPres, logAct, myClass, role, S, Te } from '@/lib/core';
-import { DB, save, setUI, toast, UI } from '@/lib/store';
+import { needDay } from '@/lib/sync';
+import { CLOUD, DB, save, setUI, toast, UI } from '@/lib/store';
 import type { AttRec, AttStatus, Student } from '@/lib/types';
 import { addDays, fill, fmtTime, nowHM, TODAY } from '@/lib/util';
 
@@ -17,7 +18,7 @@ export function Attendance() {
   const date = UI.attDate, today = TODAY(), root = isT ? DB.tAttendance : DB.attendance, rec = root[date] || {}, list: { id: string; name: string }[] = isT ? DB.teachers : classStudents(cid);
   const key = date + '|' + (isT ? 'STAFF' : cid), done = !!DB.attSub[key], n = (s?: string) => list.filter((x) => rec[x.id]?.s === s).length, pc = list.length ? Math.round(((n('P') + n('L')) / list.length) * 100) : 0;
   const store = () => (root[date] ||= {});
-  const setDate = (d: string) => { if (d && d <= today) setUI({ attDate: d }); };
+  const setDate = async (d: string) => { if (d && d <= today && (!CLOUD || await needDay(d))) setUI({ attDate: d }); };
   function mark(id: string, st: AttStatus) {
     const old = rec[id], pres = st === 'P' || st === 'L', keep = old && isPres(old) && old.in && (st === 'L') === isLate(old.in);
     // default times always fall on the right side of the school's own "late after" rule

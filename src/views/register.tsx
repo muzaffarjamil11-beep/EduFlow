@@ -7,7 +7,9 @@ import { copy } from '@/components/people';
 import { portalLink } from '@/lib/core';
 import { genCode, LEVELS, LV_GROUPS, newSchoolDB, type Registration } from '@/lib/schools';
 import { homeView } from '@/lib/session';
-import { DB, emit, openModal, registerSchool, setSession, toast } from '@/lib/store';
+import { flatten } from '@/lib/records';
+import { api, enter } from '@/lib/sync';
+import { CLOUD, DB, emit, openModal, registerSchool, setSession, toast } from '@/lib/store';
 import { applyTheme, curMode } from '@/lib/theme';
 
 const Ready = ({ code }: { code: string }) => (
@@ -24,15 +26,24 @@ export default function Register() {
   const f = (k: keyof typeof r) => ({ value: r[k] as string, onChange: (e: { target: { value: string } }) => up({ [k]: e.target.value }) });
   const toggle = (ks: string[], on: boolean) => up({ levels: on ? [...new Set([...r.levels, ...ks])] : r.levels.filter((k) => !ks.includes(k)) });
   const home = () => router.push('/');
-  function next() {
+  const [busy, setBusy] = useState(false);
+  async function next() {
+    if (busy) return;
     if (step === 1 && (!r.name.trim() || !r.city.trim())) return toast('Enter the school name and city', 'err');
     if (step === 2 && !r.levels.length) return toast('Choose at least one class', 'err');
     if (step < 3) { setStep(step + 1); scrollTo(0, 0); return; }
     if (!r.adminName.trim() || !r.adminUser.trim() || r.adminPass.length < 6) return toast('Enter your name, a username and a password of 6 or more characters', 'err');
     if (r.adminPass !== r.pass2) return toast('The two passwords do not match', 'err');
-    const code = genCode(r.city), t = (k: keyof Registration) => String(r[k]).trim();
-    registerSchool(newSchoolDB({ ...r, name: t('name'), short: t('short'), city: t('city'), adminName: t('adminName'), adminUser: t('adminUser').replace(/\s/g, '') }, code));
-    setSession(DB.users[0].id);
+    const t = (k: keyof Registration) => String(r[k]).trim(), reg = { ...r, name: t('name'), short: t('short'), city: t('city'), adminName: t('adminName'), adminUser: t('adminUser').replace(/\s/g, '') };
+    let code = genCode(r.city);
+    if (CLOUD) {
+      setBusy(true);
+      try {
+        code = (await api('register', { city: reg.city, admin: { name: reg.adminName, username: reg.adminUser, email: reg.adminEmail.trim() }, pass: reg.adminPass, rows: [...flatten(newSchoolDB(reg, code)).values()].map((x) => [x.k, x.i, null, x.d]) })).code;
+        const err = await enter(code, reg.adminUser, reg.adminPass);
+        if (err) return toast(err, 'err');
+      } catch (e: any) { return toast(e.shown ? e.message : 'No connection to the server. Please try again.', 'err'); } finally { setBusy(false); }
+    } else { registerSchool(newSchoolDB(reg, code)); setSession(DB.users[0].id); }
     router.push(homeView());
     setTimeout(() => openModal(<Ready code={code} />), 600);
   }
@@ -52,7 +63,7 @@ export default function Register() {
         {step === 3 && <><h2 className="text-2xl font-extrabold text-white">Create the admin login</h2><p className="text-sm text-slate-400 mt-1 mb-5">You will use this to sign in and to create logins for teachers, parents and the accountant.</p>
           <div className="space-y-3.5"><F l="Your full name *"><In {...f('adminName')} autoComplete="name" /></F><F l="Your email"><In type="email" {...f('adminEmail')} placeholder="you@yourschool.pk" /></F><div className="grid sm:grid-cols-2 gap-3"><F l="Username *"><In {...f('adminUser')} autoComplete="off" autoCapitalize="none" /></F><F l="Password * (6+ characters)"><Pw {...f('adminPass')} autoComplete="new-password" /></F></div><F l="Confirm password *"><Pw {...f('pass2')} autoComplete="new-password" /></F>
             <div className="pt-2"><p className="text-sm font-semibold text-slate-200 mb-2">Brand colour</p><ThemeDots v={r.theme} on={(theme) => { applyTheme(theme, curMode()); up({ theme }); emit(); }} /><p className="text-xs text-slate-500 mt-3">You can change the colour any time from the top bar.</p></div></div>
-          <div className="flex gap-3 mt-6"><Back /><button disabled={!ready} className="btn btn-p flex-1 !py-3 !text-sm">Create my school</button></div></>}
+          <div className="flex gap-3 mt-6"><Back /><button disabled={!ready || busy} className="btn btn-p flex-1 !py-3 !text-sm">{busy ? 'Creating your school...' : 'Create my school'}</button></div></>}
       </form><p className="text-sm text-slate-400 text-center mt-5"><span>Already registered?</span> <button onClick={home} className="font-bold text-indigo-400 hover:underline">Sign in</button></p></div></div>
     </div>
   );

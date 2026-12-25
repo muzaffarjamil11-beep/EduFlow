@@ -1,6 +1,7 @@
 'use client';
 import { can, inchargeOf, logAct, navOf, ROLES, Te } from './core';
-import { closeModal, currentUser, DB, enterSchool, REG, resetUI, save, setSession, toast } from './store';
+import { api, enter, flush, leave } from './sync';
+import { CLOUD, closeModal, currentUser, DB, enterSchool, REG, resetUI, save, setSession, toast } from './store';
 import type { User } from './types';
 
 let push: (url: string) => void = () => {};
@@ -25,10 +26,20 @@ export const ROLE_OPTS: { k: PortalKey; t: string; i: string; s: string; ph: str
 const portalLabel = (x: User) => (x.role === 'teacher' ? (inchargeOf(x.ref) ? 'Class Incharge' : 'Subject Teacher') : ROLES[x.role].label);
 const portalMatch = (x: User, sel: PortalKey) => x.role !== 'teacher' ? x.role === sel : sel === 'incharge' ? !!inchargeOf(x.ref) : sel === 'subject' && !!Te(x.ref) && (!!Te(x.ref)!.assign?.length || !inchargeOf(x.ref));
 
+let lastPass = '';
 /** Returns an error message, or null after a successful sign-in. */
-export function signIn(rawCode: string, rawUser: string, pass: string, portal: PortalKey): string | null {
+export async function signIn(rawCode: string, rawUser: string, pass: string, portal: PortalKey): Promise<string | null> {
   const code = rawCode.toUpperCase().replace(/\s/g, ''), u = rawUser.trim().toLowerCase();
   if (!code) return 'Enter your school code. The school office gives it to you.';
+  if (CLOUD) {
+    if (!u || !pass) return 'Enter your username and password.';
+    const err = await enter(code, u, pass);
+    if (err) return err;
+    const x = currentUser()!;
+    if (!portalMatch(x, portal)) { const l = portalLabel(x); await leave(); return `"${u}" is a ${l} login. Choose "${l}" above and sign in again.`; }
+    lastPass = pass; resetUI(); push(homeView());
+    return null;
+  }
   if (!REG.some((r) => r.code === code)) return 'This school code was not found. Check it with the school office.';
   if (!u) return 'Enter your username or email.';
   if (!enterSchool(code)) return 'This school could not be opened on this device.';
@@ -41,13 +52,21 @@ export function signIn(rawCode: string, rawUser: string, pass: string, portal: P
   push(homeView());
   return null;
 }
-export function signOut() { const code = DB.school.code; closeModal(); setSession(null); push('/s/' + code); }
-export function changePassword(a: string, b: string): string | null {
+export function signOut() { const code = DB.school.code; closeModal(); lastPass = ''; if (CLOUD) { void leave().then(() => push('/s/' + code)); return; } setSession(null); push('/s/' + code); }
+export async function changePassword(a: string, b: string): Promise<string | null> {
   const u = currentUser();
   if (!u) return 'Please sign in again.';
   if (a.length < 6) return 'Use at least 6 characters';
   if (a !== b) return 'Passwords do not match';
-  if (a === u.pass) return 'Choose a password that is different from the temporary one';
+  if (a === (CLOUD ? lastPass : u.pass)) return 'Choose a password that is different from the temporary one';
+  if (CLOUD) {
+    try { await flush(); await api('users', { op: 'pass', uid: u.id, pass: a }); } catch (e: any) { return e.shown ? e.message : 'No connection to the server. Please try again.'; }
+    const code = DB.school.code, name = u.username;
+    logAct(`${u.name} set a new password`, 'lock');
+    const err = await enter(code, name, a);
+    lastPass = a;
+    return err || null;
+  }
   u.pass = a; u.must = false; logAct(`${u.name} set a new password`, 'lock'); save();
   return null;
 }

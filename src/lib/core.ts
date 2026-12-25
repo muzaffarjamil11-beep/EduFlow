@@ -1,6 +1,7 @@
 'use client';
 /** School rules: lookups, access, fees, attendance, results and payroll. No UI in here. */
-import { currentUser, DB, nextId, save, toast, UI } from './store';
+import { promoteOnline } from './sync';
+import { CLOUD, currentUser, DB, nextId, save, toast, UI } from './store';
 import type { AttRec, ClassRoom, FeeItem, PayRecord, Role, Student, Teacher, Tone, User, Voucher } from './types';
 import { addDays, curMonth, DAYS, diffDays, fmtDate, MON, monthKey, monthLabel, num, pad, sum, TODAY, wkMon } from './util';
 
@@ -316,6 +317,12 @@ export function promote(from: string, to: string) {
   if (from === to) return toast('Choose different classes', 'err');
   if (!list.length) return toast('No students in source class', 'warn');
   if (list.length > seatsLeft(c)) return toast('Target class capacity would be exceeded', 'err');
+  if (CLOUD) {
+    let n = +nextRoll(to) - 1;
+    const pairs = list.map((s): [string, string] => { do n++; while (S(String(n))); return [s.id, String(n)]; });
+    promoteOnline(to, pairs).then(() => { logAct(`${list.length} students promoted to ${c.name}`, 'trend'); save(); toast(`${list.length} students promoted to ${c.name}`); }, () => toast('The students could not be promoted. Please try again.', 'err'));
+    return true;
+  }
   list.forEach((s) => { const id = nextRoll(to); s.classId = to; reRoll(s, id); });
   logAct(`${list.length} students promoted to ${c.name}`, 'trend');
   save();

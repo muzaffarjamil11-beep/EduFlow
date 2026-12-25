@@ -1,8 +1,9 @@
 /**
- * Student documents. The files sit in IndexedDB, because localStorage is only about 5 MB;
- * the student record keeps the list (type, name, size). Later this moves to private server storage.
+ * Student documents. Online they sit in private storage, one folder per school; otherwise in IndexedDB,
+ * because localStorage is only about 5 MB. The student record keeps the list (type, name, size).
  */
-import { DB, save } from './store';
+import { CLOUD, DB, save } from './store';
+import { SCHOOL_ID, sb } from './sync';
 import type { StudentDoc } from './types';
 
 export const DOC_TYPES = ['Student photo', 'B-Form', 'Birth certificate', 'Father ID card (CNIC)', 'Mother ID card (CNIC)', 'Result card', 'School leaving certificate', 'Other document'];
@@ -22,6 +23,8 @@ async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
   const t = (await open()).transaction(STORE, mode), r = f(t.objectStore(STORE));
   return new Promise((ok, no) => { t.oncomplete = () => ok(r ? r.result : undefined); t.onerror = t.onabort = () => no(t.error); });
 }
+const bucket = async () => (await sb()).storage.from('student-docs');
+const cloudPath = (id: string) => `${SCHOOL_ID}/${id}`;
 const key = (code: string, id: string) => `${code}/${id}`;
 
 /** Why a file cannot be added, or '' when it is fine. */
@@ -29,13 +32,13 @@ export const fileProblem = (f: File) => !DOC_ACCEPT.split(',').includes(f.type) 
 
 /** Phone photos are several MB. Make large ones smaller, still clear enough to read and print. */
 async function shrink(f: File): Promise<Blob> {
-  if (!f.type.startsWith('image/') || f.size < 700_000) return f;
+  if (!f.type.startsWith('image/') || f.size < 300_000) return f;
   try {
-    const b = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    const b = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas');
     c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
     const x = c.getContext('2d')!;
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close();
-    const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.8));
     return out && out.size < f.size ? out : f;
   } catch { return f; }
 }
@@ -47,17 +50,19 @@ export async function addDocs(sid: string, list: NewDoc[]) {
     blobs.push(b);
     docs.push({ id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`, type: d.type, name: d.file.name, mime: b.type, size: b.size, date: new Date().toISOString() });
   }
-  await run('readwrite', (s) => { docs.forEach((d, i) => s.put(blobs[i], key(code, d.id))); });
+  if (CLOUD) { const b = await bucket(); for (let i = 0; i < docs.length; i++) { const { error } = await b.upload(cloudPath(docs[i].id), blobs[i], { contentType: docs[i].mime }); if (error) throw error; } }
+  else await run('readwrite', (s) => { docs.forEach((d, i) => s.put(blobs[i], key(code, d.id))); });
   const st = DB.school.code === code ? DB.students.find((x) => x.id === sid) : undefined;
-  if (!st) { await run('readwrite', (s) => { docs.forEach((d) => s.delete(key(code, d.id))); }); throw new Error('student not open'); }
+  if (!st) { if (!CLOUD) await run('readwrite', (s) => { docs.forEach((d) => s.delete(key(code, d.id))); }); throw new Error('student not open'); }
   st.docs = [...(st.docs || []), ...docs];
   save();
 }
-export const readDoc = (id: string) => run<Blob>('readonly', (s) => s.get(key(DB.school.code, id)));
+export const readDoc = async (id: string) => CLOUD ? (await (await bucket()).download(cloudPath(id))).data || undefined : run<Blob>('readonly', (s) => s.get(key(DB.school.code, id)));
 export async function removeDoc(sid: string, id: string) {
+  if (CLOUD) { const { error } = await (await bucket()).remove([cloudPath(id)]); if (error) throw error; }
   const st = DB.students.find((x) => x.id === sid);
   if (st?.docs) { st.docs = st.docs.filter((d) => d.id !== id); save(); }
-  await run('readwrite', (s) => { s.delete(key(DB.school.code, id)); });
+  if (!CLOUD) await run('readwrite', (s) => { s.delete(key(DB.school.code, id)); });
 }
 /** Every stored file of one school. */
 export const clearDocs = (code: string) => run('readwrite', (s) => { s.delete(IDBKeyRange.bound(code + '/', code + '/\uffff')); });

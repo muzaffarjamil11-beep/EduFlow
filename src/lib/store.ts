@@ -1,10 +1,10 @@
 'use client';
 /**
- * Browser data layer. Each school is one JSON document in localStorage.
- * Views only read `DB` and change it through functions that end in `save()`,
- * so a server API can replace this file later without touching the screens.
+ * The open school. Views only read `DB` and change it through functions that end in `save()`.
+ * Online (CLOUD) the data lives in Supabase, see sync.ts. Without a server it stays in this browser: one JSON document per school in localStorage.
  */
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import * as sync from './sync';
 import { applyTheme, curMode } from './theme';
 import { TODAY } from './util';
 import type { SchoolDB, User } from './types';
@@ -12,12 +12,14 @@ import type { SchoolDB, User } from './types';
 const REG_KEY = 'eduflow_next_schools', LAST_KEY = 'eduflow_next_last', CLEAN_KEY = 'eduflow_next_no_demo', SES_KEY = 'eduflow_next_session';
 const dbKey = (c: string) => 'eduflow_next_db_' + c;
 const VERSION = 4;
+/** On as soon as the server has its Supabase secret key (see next.config.ts). */
+export const CLOUD = process.env.NEXT_PUBLIC_CLOUD === '1';
 
 export let DB: SchoolDB = null as unknown as SchoolDB;
 export let REG: { code: string; name: string; city: string }[] = [];
 /** Signed-in user of this browser tab. Kept per tab so two portals can be open side by side. */
 let session: { code: string; uid: string } | null = null;
-let ready = false;
+let ready = false, booting = false;
 
 /* ---------- change notification ---------- */
 let version = 0;
@@ -46,6 +48,7 @@ function flush() {
   }
 }
 export function save() {
+  if (CLOUD) { sync.saveSoon(); return emit(); }
   clearTimeout(timer);
   timer = setTimeout(flush, 150);
   emit();
@@ -59,7 +62,23 @@ export function isBackup(d: any): d is SchoolDB {
     ['attendance', 'tAttendance', 'attSub', 'marks', 'timetable', 'payroll', 'diary', 'diaryDone', 'templates', 'feeHeads', 'plan'].every((k) => d[k] && typeof d[k] === 'object');
 }
 export function setDB(d: SchoolDB) { DB = d; save(); }
-export const nextId = (k: string) => (DB.seq[k] = (DB.seq[k] || 0) + 1);
+export function nextId(k: string): string | number {
+  if (!CLOUD) return (DB.seq[k] = (DB.seq[k] || 0) + 1);
+  if (k === 'T') return Math.max(0, ...DB.teachers.map((t) => +t.id.slice(1) || 0)) + 1;
+  // several people work at the same time, so numbers cannot be counted on one device
+  const a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return Math.floor((Date.now() - 1.76e12) / 1000).toString(36).toUpperCase() + Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => a[x % 32]).join('');
+}
+/** Online: opens the loaded data for the signed-in login, or closes it (null). */
+export function openSession(d: SchoolDB | null, uid: string) {
+  const fresh = !session;
+  if (!d) { session = null; return emit(); }
+  DB = d; session = { code: d.school.code, uid };
+  if (!REG.some((r) => r.code === d.school.code)) REG = [...REG, { code: d.school.code, name: d.school.name, city: d.school.city }];
+  write(LAST_KEY, d.school.code); applyTheme(d.school.theme || 'indigo', curMode());
+  if (fresh) resetUI();
+  emit();
+}
 
 export function enterSchool(code: string) {
   if (DB?.school.code === code) return true;
@@ -74,7 +93,7 @@ export function enterSchool(code: string) {
   return true;
 }
 /** The school last used on this device, or '' before the first one is registered. */
-export const lastCode = () => { const c = read(LAST_KEY); return c && REG.some((r) => r.code === c) ? c : REG[REG.length - 1]?.code || ''; };
+export const lastCode = () => { const c = read(LAST_KEY); if (CLOUD) return c || ''; return c && REG.some((r) => r.code === c) ? c : REG[REG.length - 1]?.code || ''; };
 export function registerSchool(d: SchoolDB) {
   flush();
   REG = [...REG, { code: d.school.code, name: d.school.name, city: d.school.city }];
@@ -99,7 +118,9 @@ export function setSession(uid: string | null) {
 }
 
 function boot() {
-  if (ready) return;
+  if (ready || booting) return;
+  booting = true;
+  if (CLOUD) { void sync.start().then(() => { ready = true; emit(); }); return; }
   ready = true;
   loadReg();
   try { session = JSON.parse(sessionStorage.getItem(SES_KEY) || 'null'); } catch { session = null; }
