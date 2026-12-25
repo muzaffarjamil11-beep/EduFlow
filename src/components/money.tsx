@@ -5,12 +5,14 @@ import { printHTML, receiptHTML, slipHTML } from '@/lib/print';
 import { closeModal, DB, nextId, openModal, save, setUI, toast, useStore } from '@/lib/store';
 import type { Student } from '@/lib/types';
 import { addDays, addMonths, curMonth, fill, monthLabel, num, pkr, plural, sum, TODAY } from '@/lib/util';
+import { allow } from './upgrade';
 import { Av, Cancel, Check, clsOpts, confirmBox, F, Ic, In, Line, Modal, Sel, Stats, Tbl, useForm } from './ui';
 
 /* ---------- reminders ---------- */
 const remind = (s: Student) => sendWA(s.father, s.phone, fill(DB.templates.fee, ctxFor(s)), 'Fee Reminder');
 export function remindStudent(sid: string) { const s = S(sid)!; if (remind(s)) { save(); toast(`Fee reminder sent to ${s.father}`); } }
 function remindMany(list: Student[], what: string) {
+  if (!allow('bulk')) return;
   if (!list.length) return toast('No unpaid vouchers', 'warn');
   confirmBox('Broadcast fee reminders', <>Send a WhatsApp fee reminder to <b>{list.length}</b> guardians?</>, () => {
     let n = 0;
@@ -76,6 +78,8 @@ function GenVouchers() {
   function submit() {
     const { m, cls, due, ex } = f.v, amt = f.n('amt'), lbl = EXTRA[ex] || f.s('lbl') || 'Other Charges';
     let n = 0, sk = 0;
+    const noFee = DB.classes.filter((c) => (cls === 'ALL' || c.id === cls) && !c.fee && activeStudents().some((s) => s.classId === c.id));
+    if (noFee.length) return toast(`Set the monthly fee first (Fee Structure): ${noFee.map((c) => clsShort(c.id)).join(', ')}`, 'err');
     activeStudents().filter((s) => cls === 'ALL' || s.classId === cls).forEach((s) => {
       if (DB.vouchers.some((v) => v.sid === s.id && v.month === m && v.items.some((i) => i.label === 'Tuition Fee'))) { sk++; return; }
       makeVoucher(s, m, [{ label: 'Tuition Fee', amt: Cl(s.classId)?.fee || 0 }, ...(ex && amt > 0 ? [{ label: lbl, amt }] : [])], due); n++;

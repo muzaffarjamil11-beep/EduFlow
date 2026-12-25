@@ -1,6 +1,5 @@
 'use client';
 import { broadcastReminders, openCollectFor, openCollectPicker, openGenVouchers, openJurmana, openPay, payAll, remindStudent } from '@/components/money';
-import { askSample } from '@/components/sample';
 import { openNoticeForm } from '@/components/notice';
 import { copy, openEnroll } from '@/components/people';
 import { Av, Badge, Bar, Chart, Empty, Events, Ic, Kpi, Panel } from '@/components/ui';
@@ -16,6 +15,7 @@ const Quick = ({ children }: { children: React.ReactNode }) => <div className="g
 function StartCard() {
   const steps: [string, boolean, () => void, string][] = [
     ['Your classes are ready', DB.classes.length > 0, () => go('classes'), 'Open classes'],
+    ['Set the monthly fee of each class', DB.classes.length > 0 && DB.classes.every((c) => c.fee > 0), () => { setUI({ feeTab: 'structure' }); go('fees'); }, 'Set fees'],
     ['Add your teachers', DB.teachers.length > 0, () => go('teachers'), 'Add teacher'],
     ['Enroll students', DB.students.length > 0, () => go('students'), 'Enroll student'],
     ['Create parent logins', DB.users.some((u) => u.role === 'parent'), () => go('accounts'), 'Open accounts'],
@@ -25,7 +25,6 @@ function StartCard() {
   if (next < 0) return null;
   return (
     <div className="glass-panel p-5 rounded-2xl border border-amber-500/30"><h3 className="font-bold text-white text-base mb-1">Getting started</h3><p className="text-sm text-slate-400 mb-4"><span>Follow these steps to set up your school. School code:</span> <button className="font-bold text-white" onClick={() => copy(DB.school.code, 'School code copied')}>{DB.school.code}</button></p>
-      {!DB.students.length && <div className="flex flex-wrap items-center justify-between gap-3 p-4 mb-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30"><p className="text-sm text-slate-200"><b>Want to test first?</b> Fill the school with sample teachers and 22 to 28 students in every class.</p><button onClick={askSample} className="btn btn-p">Load sample data</button></div>}
       <div className="space-y-2">{steps.map((x, i) => <div key={x[0]} className={`flex items-center justify-between gap-3 p-3 rounded-xl ${i === next ? 'bg-slate-800/80 border border-indigo-500/40' : 'bg-slate-900/50 border border-slate-800'}`}><span className={`flex items-center gap-3 text-sm ${x[1] ? 'text-slate-400' : 'text-slate-100 font-semibold'}`}><span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${x[1] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}>{x[1] ? <Ic n="check" c="w-3.5 h-3.5" /> : i + 1}</span><span>{x[0]}</span></span>{!x[1] && <button onClick={x[2]} className={`btn ${i === next ? 'btn-p' : 'btn-s'} btn-sm`}>{x[3]}</button>}</div>)}</div></div>
   );
 }

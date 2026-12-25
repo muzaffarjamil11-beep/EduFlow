@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Badge, confirmBox, F, Head, Ic, Panel, Seg, Sel, Tbl, useForm } from '@/components/ui';
+import { allow } from '@/components/upgrade';
 import { activeStudents, attOn, ctxFor, logAct, sendWA, stuFeeState } from '@/lib/core';
 import { DB, save, setUI, toast, UI } from '@/lib/store';
 import { ago, fill, fmtDate, plural, TODAY, waLink } from '@/lib/util';
@@ -13,6 +14,7 @@ function recips(a: string) {
 function Compose() {
   const f = useForm({ aud: 'ALL', tpl: 'fee', text: DB.templates.fee }), r = recips(f.v.aud), n = r.length;
   function send() {
+    if (!allow('bulk')) return;
     if (!n) return toast('No recipients for this audience', 'warn');
     if (!f.s('text')) return toast('Write a message first', 'err');
     confirmBox('Send WhatsApp messages', <>Send this message to <b>{n}</b> {n === 1 ? 'recipient' : 'recipients'}?</>, () => {
@@ -41,7 +43,7 @@ export function Messages() {
   return (
     <>
       <Head t="WhatsApp Center" s="Send bulk or individual WhatsApp messages to guardians and staff with live preview."><Badge c={on ? 'emerald' : 'rose'}>{on ? `Gateway ONLINE · ${DB.school.phone}` : 'Gateway OFF'}</Badge></Head>
-      <p className="text-xs text-amber-300 flex items-start gap-2 p-3 rounded-xl bg-amber-500/10"><Ic n="alert" /><span>Demo mode: messages are only saved in the log. To send one for real, use the green button beside it and it opens in WhatsApp.</span></p>
+      <p className="text-xs text-amber-300 flex items-start gap-2 p-3 rounded-xl bg-amber-500/10"><Ic n="alert" /><span>Messages are not sent automatically yet. They are saved in the log. To send one for real, use the green button beside it and it opens in WhatsApp.</span></p>
       <Seg v={tab} on={(msgTab) => setUI({ msgTab })} items={[['compose', 'Compose'], ['log', `Message Log (${DB.messages.length})`], ['templates', 'Templates']]} />
       {tab === 'compose' ? <Compose /> : tab === 'log' ? <Log /> : <><div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">{['fee', 'absent', 'fine', 'result', 'ptm', 'notice'].map((k) => <Tpl key={k} k={k} />)}</div><p className="text-[11px] text-slate-500">Placeholders are replaced automatically per recipient: {'{guardian} {student} {class} {date} {school} {amount} {month} {due} {reason} {exam} {percent} {grade} {position} {title} {body}'}</p></>}
     </>

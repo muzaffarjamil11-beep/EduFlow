@@ -6,12 +6,10 @@
  */
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { applyTheme, curMode } from './theme';
-import { seedDB } from './seed';
 import { TODAY } from './util';
 import type { SchoolDB, User } from './types';
 
-export const DEMO_CODE = 'PK-LHR-992';
-const REG_KEY = 'eduflow_next_schools', LAST_KEY = 'eduflow_next_last', SES_KEY = 'eduflow_next_session';
+const REG_KEY = 'eduflow_next_schools', LAST_KEY = 'eduflow_next_last', CLEAN_KEY = 'eduflow_next_no_demo', SES_KEY = 'eduflow_next_session';
 const dbKey = (c: string) => 'eduflow_next_db_' + c;
 const VERSION = 4;
 
@@ -66,7 +64,7 @@ export const nextId = (k: string) => (DB.seq[k] = (DB.seq[k] || 0) + 1);
 export function enterSchool(code: string) {
   if (DB?.school.code === code) return true;
   flush();
-  const d = loadDB(code) || (code === DEMO_CODE ? seedDB() : null);
+  const d = loadDB(code);
   if (!d) return false;
   DB = d;
   write(LAST_KEY, code);
@@ -75,7 +73,8 @@ export function enterSchool(code: string) {
   save();
   return true;
 }
-export const lastCode = () => { const c = read(LAST_KEY); return c && REG.some((r) => r.code === c) ? c : DEMO_CODE; };
+/** The school last used on this device, or '' before the first one is registered. */
+export const lastCode = () => { const c = read(LAST_KEY); return c && REG.some((r) => r.code === c) ? c : REG[REG.length - 1]?.code || ''; };
 export function registerSchool(d: SchoolDB) {
   flush();
   REG = [...REG, { code: d.school.code, name: d.school.name, city: d.school.city }];
@@ -84,9 +83,11 @@ export function registerSchool(d: SchoolDB) {
 }
 function loadReg() {
   try { REG = JSON.parse(read(REG_KEY) || '[]'); } catch { REG = []; }
-  if (!REG.some((r) => r.code === DEMO_CODE)) {
-    REG.unshift({ code: DEMO_CODE, name: 'Crescent College & Higher Secondary School', city: 'Lahore' });
-    write(REG_KEY, JSON.stringify(REG));
+  // earlier builds stored a demo school in the browser: remove it once
+  if (!read(CLEAN_KEY)) {
+    REG = REG.filter((r) => r.code !== 'PK-LHR-992' || r.name !== 'Crescent College & Higher Secondary School');
+    if (!REG.some((r) => r.code === 'PK-LHR-992')) try { localStorage.removeItem(dbKey('PK-LHR-992')); } catch { /* private mode */ }
+    write(REG_KEY, JSON.stringify(REG)); write(CLEAN_KEY, '1');
   }
 }
 
@@ -102,13 +103,13 @@ function boot() {
   ready = true;
   loadReg();
   try { session = JSON.parse(sessionStorage.getItem(SES_KEY) || 'null'); } catch { session = null; }
-  if (!session || !enterSchool(session.code)) { session = null; if (!enterSchool(lastCode())) enterSchool(DEMO_CODE); }
+  if (!session || !enterSchool(session.code)) { session = null; if (lastCode()) enterSchool(lastCode()); }
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   // another tab saved the same school: pick up its data so tabs do not overwrite each other
   addEventListener('storage', (e) => {
     if (e.key === REG_KEY) loadReg();
-    else if (e.key === dbKey(DB.school.code)) { const d = loadDB(DB.school.code); if (d) { clearTimeout(timer); timer = undefined; DB = d; } }
+    else if (DB && e.key === dbKey(DB.school.code)) { const d = loadDB(DB.school.code); if (d) { clearTimeout(timer); timer = undefined; DB = d; } }
     else return;
     emit();
   });

@@ -1,6 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
 import type { ComponentType } from 'react';
+import { PaperLocked } from '@/components/upgrade';
+import { fullAccess } from '@/lib/plans';
 import { useStore } from '@/lib/store';
 
 const loading = () => <div className="py-24 text-center"><span className="loader" role="status" aria-label="Loading" /></div>;
@@ -34,5 +36,5 @@ const VIEWS: Record<string, ComponentType> = {
 export function View({ name }: { name: string }) {
   useStore();
   const V = VIEWS[name];
-  return <V />;
+  return name === 'paper' && !fullAccess() ? <PaperLocked /> : <V />;
 }

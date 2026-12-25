@@ -9,6 +9,7 @@ import { closeModal, currentUser, DB, nextId, openModal, save, toast } from '@/l
 import type { AttRec, Teacher, User } from '@/lib/types';
 import { addDays, curMonth, fmtDate, fmtTime, monthCells, monthLabel, normPhone, ordinal, pd, pkr, TODAY, waLink } from '@/lib/util';
 import { openCollect, openJurmana } from './money';
+import { roomFor } from './upgrade';
 import { Av, Badge, Box, Cancel, Chart, Check, confirmBox, Empty, F, Ic, In, Modal, Seg, Sel, Tbl, useForm, WeekHead } from './ui';
 
 export const copy = (t: string, msg: string) => { const no = () => toast('Copy not allowed here', 'warn'); try { navigator.clipboard.writeText(t).then(() => toast(msg), no); } catch { no(); } };
@@ -27,10 +28,6 @@ function Creds({ u }: { u: User }) {
   );
 }
 export const showCreds = (u: User) => openModal(<Creds u={u} />);
-export function SampleLogins({ l }: { l: Record<string, User> | null }) {
-  const rows = ([['Teacher (class incharge)', 'teacher', 'teach123'], ['Accountant', 'accountant', 'acc123'], ['Parent / Student', 'parent', 'parent123']] as const).filter((r) => l?.[r[1]]);
-  return rows.length ? <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm space-y-2"><p className="font-bold text-slate-100">Test logins (sample data)</p>{rows.map((r) => <p key={r[0]} className="text-slate-300"><b>{r[0]}:</b> <span className="font-mono">{l![r[1]].username} / {r[2]}</span></p>)}<p className="text-xs text-slate-500">School code {DB.school.code}. More logins are in Accounts &amp; Access.</p></div> : null;
-}
 
 /* ---------- student profile ---------- */
 export const AttCal = ({ m, get, c = 'max-w-md' }: { m: string; get: (d: string) => AttRec | undefined; c?: string }) => {
@@ -88,7 +85,8 @@ function Enroll({ edit, inq, own }: { edit?: string; inq?: string; own?: boolean
     if (seatsLeft(c) <= 0) return toast(own ? `${c.name} is full. Ask the admin to increase the capacity.` : `${c.name} is full. Increase capacity first.`, 'err');
     const s = { concession: 0, concNote: '', ...base, id: nextRoll(classId), classId, admDate: TODAY(), status: 'Active' as const, ...(own ? { addedBy: currentUser()!.ref } : {}) };
     DB.students.push(s);
-    if (!own && voucher) makeVoucher(s, curMonth(), [{ label: 'Admission Fee', amt: DB.feeHeads.admission }, { label: 'Tuition Fee', amt: c.fee }], addDays(TODAY(), 7));
+    const items = [{ label: 'Admission Fee', amt: DB.feeHeads.admission }, { label: 'Tuition Fee', amt: c.fee }].filter((i) => i.amt > 0);
+    if (!own && voucher && items.length) makeVoucher(s, curMonth(), items, addDays(TODAY(), 7));
     if (q) { q.stage = 'Enrolled'; q.rollNo = s.id; }
     const cr = login ? createLogin('parent', s.id, s.father, s.phone) : null;
     sendWA(s.father, s.phone, `Assalamu Alaikum ${s.father}, welcome to ${DB.school.short}! ${s.name} is enrolled in ${c.name}, Roll No ${s.id}. - ${DB.school.short}`, 'Admission');
@@ -114,12 +112,13 @@ function Enroll({ edit, inq, own }: { edit?: string; inq?: string; own?: boolean
 }
 export function openEnroll(p: { edit?: string; inq?: string; own?: boolean } = {}) {
   if (!DB.classes.length) return toast('Add classes first', 'warn');
+  if (!p.edit && !roomFor('students')) return;
   openModal(<Enroll {...p} />);
 }
 
 /* ---------- teachers ---------- */
 function FacultyForm({ t }: { t?: Teacher }) {
-  const f = useForm({ name: t?.name || '', dept: t?.dept || '', subs: t?.subjects.join(', ') || '', salary: String(t?.salary || 60000), phone: t?.phone || '', joined: t?.joined || TODAY(), login: true });
+  const f = useForm({ name: t?.name || '', dept: t?.dept || '', subs: t?.subjects.join(', ') || '', salary: String(t?.salary || ''), phone: t?.phone || '', joined: t?.joined || TODAY(), login: true });
   function submit() {
     if (!f.s('name') || f.n('salary') <= 0) return toast('Name and salary are required', 'err');
     const d = { name: f.s('name'), dept: f.s('dept'), subjects: f.v.subs.split(',').map((x) => x.trim()).filter(Boolean), salary: f.n('salary'), phone: normPhone(f.v.phone), joined: f.v.joined };
@@ -135,7 +134,7 @@ function FacultyForm({ t }: { t?: Teacher }) {
     </Modal>
   );
 }
-export const openFaculty = (t?: Teacher) => openModal(<FacultyForm t={t} />);
+export const openFaculty = (t?: Teacher) => { if (t || roomFor('teachers')) openModal(<FacultyForm t={t} />); };
 
 function AssignForm({ t, next, cr }: { t: Teacher; next?: boolean; cr?: User }) {
   const [inc, setInc] = useState(inchargeOf(t.id)?.id || ''), [on, setOn] = useState(() => new Set((t.assign || []).map((a) => a.cid + '|' + a.sub)));

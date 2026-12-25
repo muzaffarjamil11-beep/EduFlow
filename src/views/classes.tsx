@@ -9,7 +9,7 @@ import { DAYS, pkr } from '@/lib/util';
 import { gotoAtt } from './dashboards';
 
 function ClassForm({ c }: { c?: ClassRoom }) {
-  const f = useForm({ name: c?.name || '', id: c?.id || '', room: c?.room || '', teacher: c?.teacher || '', cap: String(c?.cap || 45), fee: String(c?.fee ?? 7000), subs: c?.subjects.join(', ') || '', diary: !!c?.diary });
+  const f = useForm({ name: c?.name || '', id: c?.id || '', room: c?.room || '', teacher: c?.teacher || '', cap: String(c?.cap || 45), fee: String(c?.fee ?? ''), subs: c?.subjects.join(', ') || '', diary: !!c?.diary });
   function submit() {
     const code = c?.id || f.s('id').replace(/[|\s]/g, '-'), subjects = [...new Set(f.v.subs.split(',').map((x) => x.trim().replace(/\|/g, '/')).filter(Boolean))];
     if (!f.s('name') || !code || !subjects.length) return toast('Name, section code and at least one subject are required', 'err');

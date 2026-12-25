@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { can, clsShort, isAdmin, meLabel, meName, myClass, NAV, navOf, role, upcoming, visibleStudents } from '@/lib/core';
+import { onTrial, trialLeft, trialOver } from '@/lib/plans';
 import { changePassword, go, homeView, setRouter, signOut } from '@/lib/session';
 import { closeModal, currentUser, DB, lastCode, MODAL, openModal, save, toast, useReady } from '@/lib/store';
 import { applyTheme, curMode, themeColor, THEMES } from '@/lib/theme';
-import { ago, diffDays, fmtDate, TODAY } from '@/lib/util';
+import { ago, fmtDate, plural } from '@/lib/util';
 import { openProfile } from './people';
 import { TopCtl } from './public';
 import { Av, F, Ic, In, Logo, Modal } from './ui';
-import { openUpgrade } from './upgrade';
+import { openUpgrade, TrialOver } from './upgrade';
 
 const TABS: Record<string, [string, string][]> = {
   principal: [['dashboard', 'Home'], ['attendance', 'Attendance'], ['students', 'Students'], ['fees', 'Fees']],
@@ -61,7 +62,7 @@ function Search() {
 }
 
 function Sidebar({ view, open, close }: { view: string; open: boolean; close: () => void }) {
-  const left = Math.max(0, diffDays(TODAY(), DB.plan.trialEnds)), trial = DB.plan.status === 'Trial';
+  const left = trialLeft(), trial = onTrial();
   let last = '';
   return (
     <>
@@ -73,7 +74,7 @@ function Sidebar({ view, open, close }: { view: string; open: boolean; close: ()
         </nav>
         <div className="px-3 pb-3 pt-2 space-y-3">
           <div className="plan-card p-4 rounded-2xl text-xs">{isAdmin()
-            ? <><div className="flex items-center justify-between mb-2"><span className="plan-badge">{trial ? 'Free trial' : `${DB.plan.name} plan`}</span><span className="text-[11px] text-slate-300">{trial ? `${left} days left` : 'Active'}</span></div><p className="font-bold text-white text-sm truncate">{DB.school.short}</p><p className="text-slate-400 text-[11px] mb-3">{DB.school.code}</p><button onClick={openUpgrade} className="plan-btn"><Ic n="crown" /> <span>{trial ? 'Upgrade plan' : 'Manage plan'}</span></button></>
+            ? <><div className="flex items-center justify-between mb-2"><span className="plan-badge">{trial ? 'Free trial' : `${DB.plan.name} plan`}</span><span className="text-[11px] text-slate-300">{trial ? `${plural(left, 'day')} left` : 'Active'}</span></div><p className="font-bold text-white text-sm truncate">{DB.school.short}</p><p className="text-slate-400 text-[11px] mb-3">{DB.school.code}</p><button onClick={openUpgrade} className="plan-btn"><Ic n="crown" /> <span>{trial ? 'Upgrade plan' : 'Manage plan'}</span></button></>
             : <><p className="font-bold text-white text-sm truncate">{DB.school.short}</p><p className="text-slate-400 text-[11px] truncate">{DB.school.name}</p></>}</div>
           <div className="user-card flex items-center gap-3 min-w-0"><Av name={meName()} c="w-9 h-9 text-xs" /><div className="min-w-0 flex-1"><p className="text-[13px] font-bold text-white truncate">{meName()}</p><p className="text-[11px] text-slate-400 truncate">{meLabel()}</p></div><button onClick={signOut} title="Sign out" aria-label="Sign out" className="user-out"><Ic n="logout" /></button></div>
         </div>
@@ -119,13 +120,14 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { setRouter((x) => router.push(x)); }, [router]);
   useEffect(() => {
     if (!ready) return;
-    if (!ok) { if (currentUser()) signOut(); else router.replace(lastCode() === 'PK-LHR-992' ? '/' : '/s/' + lastCode()); }
+    if (!ok) { if (currentUser()) signOut(); else router.replace(lastCode() ? '/s/' + lastCode() : '/'); }
     else if (!allowed) router.replace(homeView());
   }, [ready, ok, allowed, router]);
   useEffect(() => { if (must && !MODAL?.locked) openModal(<ForcePass />, true); }, [must]);
   useEffect(() => { document.body.classList.toggle('easy', !!r && r !== 'principal'); return () => document.body.classList.remove('easy'); }, [r]);
   useEffect(() => { main.current?.scrollTo(0, 0); }, [path]);
   if (!allowed) return <div className="h-dvh flex items-center justify-center"><span className="loader" role="status" aria-label="Loading" /></div>;
+  if (trialOver()) return <TrialOver />;
   const tabs = TABS[r!].filter(([k]) => can(k)).slice(0, 4);
   return (
     <div className="h-dvh flex overflow-hidden">

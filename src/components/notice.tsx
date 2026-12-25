@@ -1,8 +1,10 @@
 'use client';
 import { activeStudents, logAct, NTC, sendWA } from '@/lib/core';
+import { fullAccess } from '@/lib/plans';
 import { closeModal, DB, nextId, openModal, save, toast } from '@/lib/store';
 import type { Notice } from '@/lib/types';
 import { addDays, fill, fmtDate, TODAY } from '@/lib/util';
+import { allow } from './upgrade';
 import { Cancel, Check, confirmBox, F, In, Modal, Sel, useForm } from './ui';
 
 /** One message per family, even with two children in the school. */
@@ -17,10 +19,10 @@ function broadcast(n: Notice) {
   for (const r of people(n.audience)) { if (!sendWA(r.to, r.phone, fill(DB.templates.notice, { title: n.title, body: n.body, date: fmtDate(n.date), school: DB.school.short }), 'Notice')) break; c++; }
   return c;
 }
-export const askBroadcast = (n: Notice) => confirmBox('Broadcast on WhatsApp', <>Send <b>{n.title}</b> to <b>{people(n.audience).length}</b> contacts?</>, () => { const c = broadcast(n); if (!c) return; logAct(`Notice broadcast to ${c} contacts: ${n.title}`, 'chat'); save(); toast(`Broadcast sent to ${c} contacts`); }, 'Send');
+export const askBroadcast = (n: Notice) => allow('bulk') && confirmBox('Broadcast on WhatsApp', <>Send <b>{n.title}</b> to <b>{people(n.audience).length}</b> contacts?</>, () => { const c = broadcast(n); if (!c) return; logAct(`Notice broadcast to ${c} contacts: ${n.title}`, 'chat'); save(); toast(`Broadcast sent to ${c} contacts`); }, 'Send');
 
 function NoticeForm({ n }: { n?: Notice }) {
-  const f = useForm({ type: n?.type || 'Exam', date: n?.date || addDays(TODAY(), 7), title: n?.title || '', body: n?.body || '', audience: n?.audience || 'ALL', wa: !n });
+  const f = useForm({ type: n?.type || 'Exam', date: n?.date || addDays(TODAY(), 7), title: n?.title || '', body: n?.body || '', audience: n?.audience || 'ALL', wa: !n && fullAccess() });
   function submit() {
     if (!f.s('title')) return toast('Title is required', 'err');
     const d = { type: f.v.type, title: f.s('title'), body: f.s('body'), date: f.v.date || TODAY(), audience: f.v.audience };
@@ -31,7 +33,7 @@ function NoticeForm({ n }: { n?: Notice }) {
   }
   return (
     <Modal t={n ? 'Edit Announcement' : 'New Announcement'} i="cal" foot={<><Cancel /><button form="nf" className="btn btn-p">{n ? 'Save Changes' : 'Publish'}</button></>}>
-      <form id="nf" className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }}><div className="grid grid-cols-2 gap-3"><F l="Type"><Sel {...f.r('type')} o={Object.keys(NTC)} /></F><F l="Date"><In type="date" {...f.r('date')} /></F></div><F l="Title"><In {...f.r('title')} /></F><F l="Details"><textarea rows={3} className="inp" {...f.r('body')} /></F><F l="Audience"><Sel {...f.r('audience')} o={[['ALL', 'Everyone (all guardians)'], ['STAFF', 'Faculty only'], ...DB.classes.map((c): [string, string] => [c.id, c.name])]} /></F><Check box={false} {...f.ck('wa')}>Also broadcast on WhatsApp</Check></form>
+      <form id="nf" className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }}><div className="grid grid-cols-2 gap-3"><F l="Type"><Sel {...f.r('type')} o={Object.keys(NTC)} /></F><F l="Date"><In type="date" {...f.r('date')} /></F></div><F l="Title"><In {...f.r('title')} /></F><F l="Details"><textarea rows={3} className="inp" {...f.r('body')} /></F><F l="Audience"><Sel {...f.r('audience')} o={[['ALL', 'Everyone (all guardians)'], ['STAFF', 'Faculty only'], ...DB.classes.map((c): [string, string] => [c.id, c.name])]} /></F><Check box={false} checked={f.v.wa} onChange={(e) => f.up({ wa: e.target.checked && (fullAccess() || (toast('Bulk WhatsApp is part of the Premium plan.', 'warn'), false)) })}>Also broadcast on WhatsApp</Check></form>
     </Modal>
   );
 }

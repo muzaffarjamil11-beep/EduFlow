@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { allow } from '@/components/upgrade';
 import { Bar, Check, Head, Ic, In, KidSwitch, Panel, Sel } from '@/components/ui';
 import { Cl, classStudents, first, logAct, meS, myClass, role, sendWA } from '@/lib/core';
 import { currentUser, DB, save, setUI, toast, UI } from '@/lib/store';
@@ -20,7 +21,7 @@ function Editor({ c, date }: { c: ClassRoom; date: string }) {
     <form className="lg:col-span-2 glass-panel p-4 sm:p-5 rounded-2xl border border-slate-800 space-y-3" onSubmit={(x) => { x.preventDefault(); submit(); }}><h3 className="font-bold text-white text-base">Diary for {fmtDate(date)}</h3>
       {c.subjects.map((sb, i) => <div key={sb} className="p-3 sm:p-4 rounded-xl bg-slate-900/60 border border-slate-800"><div className="flex items-center gap-2.5 mb-2"><span className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center"><Ic n="bookopen" /></span><label htmlFor={'dy' + i} className="text-sm font-bold text-slate-100">{sb}</label></div><textarea id={'dy' + i} rows={2} className="inp !text-sm" placeholder={`Homework for ${sb} (leave empty if none)`} value={t[sb] || ''} onChange={(x) => setT({ ...t, [sb]: x.target.value })} /></div>)}
       <div className="p-3 sm:p-4 rounded-xl border border-amber-500/30 bg-amber-500/5"><div className="flex items-center gap-2.5 mb-2"><span className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><Ic n="chat" /></span><label htmlFor="dyNote" className="text-sm font-bold text-slate-100"><span>Note for parents</span> <span className="font-normal text-slate-400">(optional)</span></label></div><textarea id="dyNote" rows={2} className="inp !text-sm" placeholder="Bring colours tomorrow, test on Monday..." value={note} onChange={(x) => setNote(x.target.value)} /></div>
-      <Check box={false} checked={wa} onChange={(x) => setWa(x.target.checked)}><span className="text-sm">Also send on WhatsApp</span></Check><button className="btn btn-p !py-3 !text-sm"><Ic n="check" /> <span>{e ? 'Update diary' : 'Post diary'}</span></button></form>
+      <Check box={false} checked={wa} onChange={(x) => setWa(x.target.checked && allow('bulk'))}><span className="text-sm">Also send on WhatsApp</span></Check><button className="btn btn-p !py-3 !text-sm"><Ic n="check" /> <span>{e ? 'Update diary' : 'Post diary'}</span></button></form>
   );
 }
 export function DiaryEditor() {

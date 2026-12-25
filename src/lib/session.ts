@@ -1,6 +1,6 @@
 'use client';
 import { can, inchargeOf, logAct, navOf, ROLES, Te } from './core';
-import { closeModal, currentUser, DB, DEMO_CODE, enterSchool, REG, resetUI, save, setSession, toast } from './store';
+import { closeModal, currentUser, DB, enterSchool, REG, resetUI, save, setSession, toast } from './store';
 import type { User } from './types';
 
 let push: (url: string) => void = () => {};
@@ -17,18 +17,10 @@ export const homeView = () => '/portal/' + navOf()[0];
 export type PortalKey = 'principal' | 'accountant' | 'incharge' | 'subject' | 'parent';
 export const ROLE_OPTS: { k: PortalKey; t: string; i: string; s: string; ph: string; hint: string }[] = [
   { k: 'principal', t: 'School Admin', i: 'shield', s: 'Run the school', ph: 'Your admin username or email', hint: 'You chose it when the school was registered.' },
-  { k: 'accountant', t: 'Accountant', i: 'wallet', s: 'Fees and salaries', ph: 'e.g. imran.sheikh', hint: 'The school admin creates it for you (usually firstname.lastname).' },
-  { k: 'incharge', t: 'Class Incharge', i: 'users', s: 'Own class', ph: 'e.g. usman.ali', hint: 'The school admin gives it to you (firstname.lastname).' },
-  { k: 'subject', t: 'Subject Teacher', i: 'bookopen', s: 'Own subject', ph: 'e.g. rubina.aslam', hint: 'The school admin gives it to you (firstname.lastname).' },
-  { k: 'parent', t: 'Parent / Student', i: 'grad', s: 'Child portal', ph: 'Roll number, e.g. 901', hint: 'Your roll number. The school sends it on WhatsApp.' },
-];
-export const DEMOS: { k: string; portal: PortalKey; t: string; s: string; i: string; u: string; p: string }[] = [
-  { k: 'principal', portal: 'principal', t: 'School Admin', s: 'Manages the whole school', i: 'shield', u: 'admin', p: 'admin123' },
-  { k: 'accountant', portal: 'accountant', t: 'Accountant', s: 'Fees, salaries and events', i: 'wallet', u: 'imran.sheikh', p: 'acc123' },
-  { k: 'incharge', portal: 'incharge', t: 'Class Incharge', s: 'Prof. Usman Ali · 9th-A', i: 'users', u: 'usman.ali', p: 'teach123' },
-  { k: 'subject', portal: 'subject', t: 'Subject Teacher', s: 'Dr. Rubina Aslam · Physics', i: 'bookopen', u: 'rubina.aslam', p: 'teach123' },
-  { k: 'parent', portal: 'parent', t: 'Parent / Student', s: 'Muhammad Ali Khan · 9th-A', i: 'grad', u: '901', p: 'parent123' },
-  { k: 'junior', portal: 'parent', t: 'Parent · Junior class', s: 'Prep · with daily diary', i: 'bookopen', u: '1301', p: 'parent123' },
+  { k: 'accountant', t: 'Accountant', i: 'wallet', s: 'Fees and salaries', ph: 'firstname.lastname', hint: 'The school admin creates it for you (usually firstname.lastname).' },
+  { k: 'incharge', t: 'Class Incharge', i: 'users', s: 'Own class', ph: 'firstname.lastname', hint: 'The school admin gives it to you (firstname.lastname).' },
+  { k: 'subject', t: 'Subject Teacher', i: 'bookopen', s: 'Own subject', ph: 'firstname.lastname', hint: 'The school admin gives it to you (firstname.lastname).' },
+  { k: 'parent', t: 'Parent / Student', i: 'grad', s: 'Child portal', ph: 'Roll number', hint: 'Your roll number. The school sends it on WhatsApp.' },
 ];
 const portalLabel = (x: User) => (x.role === 'teacher' ? (inchargeOf(x.ref) ? 'Class Incharge' : 'Subject Teacher') : ROLES[x.role].label);
 const portalMatch = (x: User, sel: PortalKey) => x.role !== 'teacher' ? x.role === sel : sel === 'incharge' ? !!inchargeOf(x.ref) : sel === 'subject' && !!Te(x.ref) && (!!Te(x.ref)!.assign?.length || !inchargeOf(x.ref));
@@ -49,7 +41,7 @@ export function signIn(rawCode: string, rawUser: string, pass: string, portal: P
   push(homeView());
   return null;
 }
-export function signOut() { const code = DB.school.code; closeModal(); setSession(null); push(code === DEMO_CODE ? '/' : '/s/' + code); }
+export function signOut() { const code = DB.school.code; closeModal(); setSession(null); push('/s/' + code); }
 export function changePassword(a: string, b: string): string | null {
   const u = currentUser();
   if (!u) return 'Please sign in again.';

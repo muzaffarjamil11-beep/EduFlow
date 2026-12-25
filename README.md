@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The demo school's test logins are listed on the home page.
+Open http://localhost:3000. Register a school to begin; it starts empty.
 
 Other commands: `npm run build`, `npm start`, `npm run typecheck`.
 
