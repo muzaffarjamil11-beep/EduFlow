@@ -137,6 +137,7 @@ html.light .sticky-l{background:#fff}
 
 /* tables become cards on phones */
 @media (max-width:767px){
+ [role=dialog] .seg{flex-wrap:wrap;width:100%}
  .stack thead{display:none}
  .stack tbody{display:block}
  .stack tr{display:grid;grid-template-columns:1fr 1fr;gap:.6rem 1rem;padding:.95rem 1rem}

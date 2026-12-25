@@ -99,6 +99,11 @@ export function Tbl({ cols, rows, empty = 'No records', stack = true, pad = 'py-
 /* ---------- forms ---------- */
 export const F = ({ l, c = '', children }: { l: ReactNode; c?: string; children: ReactNode }) => <label className={`block min-w-0 ${c}`}><span className="block text-[11px] text-slate-400 font-medium mb-1">{l}</span>{children}</label>;
 export const In = ({ className = '', ...p }: InputHTMLAttributes<HTMLInputElement>) => <input className={`inp ${className}`} {...p} />;
+/** Password box with a show / hide eye. Every password in the app uses this one. */
+export function Pw({ className = '', ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return <span className="relative block"><In {...p} type={show ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} className={`!pr-11 ${className}`} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'} aria-pressed={show} className={`absolute right-0 inset-y-0 w-11 flex items-center justify-center ${show ? 'text-indigo-400' : 'text-slate-500 hover:text-slate-300'}`}><Ic n={show ? 'eyeoff' : 'eye'} /></button></span>;
+}
 export type Opt = string | number | [string | number, string];
 export const Sel = ({ o, className = '', ...p }: { o: Opt[] } & SelectHTMLAttributes<HTMLSelectElement>) => (
   <select className={`inp ${className}`} {...p}>{o.map((x) => { const [a, b] = Array.isArray(x) ? x : [x, String(x)]; return <option key={a} value={a}>{b}</option>; })}</select>

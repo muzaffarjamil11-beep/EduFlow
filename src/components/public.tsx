@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { homeView, ROLE_OPTS, setRouter, signIn, type PortalKey } from '@/lib/session';
 import { currentUser, DB, emit, lastCode, REG, useReady, useStore } from '@/lib/store';
 import { applyTheme, curLang, curMode, curTheme, storeLang, themeColor, THEMES } from '@/lib/theme';
-import { Brand, Cancel, F, Ic, In, Modal } from './ui';
+import { Brand, Cancel, F, Ic, In, Modal, Pw } from './ui';
 
 /** Language and light/dark switches. */
 export function TopCtl({ compact }: { compact?: boolean }) {
@@ -37,7 +37,7 @@ export function useLogin(code = '') {
 }
 export function SignInCard({ login, sub, lock, foot }: { login: ReturnType<typeof useLogin>; sub: string; lock?: boolean; foot?: ReactNode }) {
   const { v, up } = login, ro = ROLE_OPTS.find((x) => x.k === v.portal)!, ready = useReady();
-  const [err, setErr] = useState(''), [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
   useEffect(() => setErr(''), [v.portal]);
   const me = ready ? currentUser() : null;
   return (
@@ -52,7 +52,7 @@ export function SignInCard({ login, sub, lock, foot }: { login: ReturnType<typeo
             : <In id="liCode" value={v.code} onChange={(e) => up({ code: e.target.value })} placeholder="PK-XXX-000" autoComplete="off" style={{ textTransform: 'uppercase' }} />}</F>
           <F l={`${ro.t} username`}><In value={v.user} onChange={(e) => up({ user: e.target.value })} autoComplete="username" autoCapitalize="none" placeholder={ro.ph} /></F>
           <p className="text-xs text-slate-500 !mt-1.5">{ro.hint}</p>
-          <div className="relative"><F l="Password"><In type={show ? 'text' : 'password'} value={v.pass} onChange={(e) => up({ pass: e.target.value })} autoComplete="current-password" placeholder="Your password" className="!pr-10" /></F><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className={`absolute right-1 bottom-0.5 p-2 ${show ? 'text-indigo-400' : 'text-slate-500'}`}><Ic n="eye" /></button></div>
+          <F l="Password"><Pw value={v.pass} onChange={(e) => up({ pass: e.target.value })} autoComplete="current-password" placeholder="Your password" /></F>
           {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
           <button disabled={!ready} className="btn btn-p w-full !py-3 !text-sm">{`Sign in as ${ro.t}`}</button>
         </form>

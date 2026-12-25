@@ -19,8 +19,9 @@ export interface ClassRoom {
 export interface Student {
   id: string; name: string; father: string; classId: string; gender: string; phone: string; bform: string;
   dob: string; address: string; admDate: string; concession: number; concNote: string;
-  status: 'Active' | 'Left'; leaveDate?: string; addedBy?: string;
+  status: 'Active' | 'Left'; leaveDate?: string; addedBy?: string; docs?: StudentDoc[];
 }
+export interface StudentDoc { id: string; type: string; name: string; mime: string; size: number; date: string }
 export interface Inquiry {
   id: string; name: string; father: string; phone: string; classId: string;
   stage: 'Inquiry' | 'Test Scheduled' | 'Approved' | 'Enrolled'; note: string; date: string; test: string; rollNo: string;

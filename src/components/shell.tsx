@@ -10,7 +10,7 @@ import { ago, fmtDate, plural } from '@/lib/util';
 import { InstallButton } from './install';
 import { openProfile } from './people';
 import { TopCtl } from './public';
-import { Av, F, Ic, In, Logo, Modal } from './ui';
+import { Av, F, Ic, In, Logo, Modal, Pw } from './ui';
 import { openUpgrade, TrialOver } from './upgrade';
 
 const TABS: Record<string, [string, string][]> = {
@@ -26,8 +26,8 @@ function ForcePass() {
     <Modal t="Set your own password" i="lock" size="max-w-sm" lock foot={<><button className="btn btn-s" onClick={signOut}>Sign out</button><button form="fpForm" className="btn btn-p">Save password</button></>}>
       <form id="fpForm" className="space-y-3" onSubmit={(e) => { e.preventDefault(); const m = changePassword(a, b); setErr(m || ''); if (!m) { closeModal(); toast('Password updated'); } }}>
         <p className="text-slate-400">You signed in with a temporary password. Choose a new password to continue.</p>
-        <F l="New password"><In autoFocus type="password" value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" /></F>
-        <F l="Confirm new password"><In type="password" value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" /></F>
+        <F l="New password"><Pw autoFocus value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" /></F>
+        <F l="Confirm new password"><Pw value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" /></F>
         {err && <p role="alert" className="text-rose-400">{err}</p>}
       </form>
     </Modal>

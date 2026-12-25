@@ -115,9 +115,15 @@ export const ST_COL: Record<string, Tone> = { Paid: 'emerald', Unpaid: 'amber', 
 export const stuVouchers = (sid: string) => DB.vouchers.filter((v) => v.sid === sid).sort((a, b) => b.month.localeCompare(a.month));
 export const openVouchers = (sid: string) => DB.vouchers.filter((v) => v.sid === sid && vStatus(v) !== 'Paid').sort((a, b) => a.month.localeCompare(b.month));
 export const stuOutstanding = (sid: string) => sum(DB.vouchers.filter((v) => v.sid === sid), vBal);
+export const monthlyFee = (s: Student) => Math.max(0, (Cl(s.classId)?.fee || 0) - (s.concession || 0));
+export const hasTuition = (sid: string, month: string) => DB.vouchers.some((v) => v.sid === sid && v.month === month && v.items.some((i) => i.label === 'Tuition Fee'));
+/** Paid only when this month's fee was billed and cleared. No voucher yet means the fee is still unpaid. */
 export function stuFeeState(sid: string) {
-  const vs = openVouchers(sid);
-  return !vs.length ? 'Paid' : vs.some((v) => daysLate(v) > 0) ? 'Overdue' : 'Pending';
+  const vs = openVouchers(sid), s = S(sid)!;
+  if (vs.some((v) => daysLate(v) > 0)) return 'Overdue';
+  if (vs.length) return vs.some((v) => v.paid > 0) ? 'Partial' : 'Unpaid';
+  const free = !!Cl(s.classId)?.fee && monthlyFee(s) === 0;
+  return free || hasTuition(sid, curMonth()) ? 'Paid' : 'Unpaid';
 }
 export const oldestOverdue = (sid: string) => Math.max(0, ...openVouchers(sid).map(daysLate));
 export const defaulters = () => activeStudents()

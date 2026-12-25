@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { activeStudents, applyPayment, Cl, clsShort, ctxFor, daysLate, defaulters, dueDate, logAct, makeVoucher, openVouchers, payCalc, S, stuOutstanding, Te, vBal, vFine, Vo, vStatus, vTotal } from '@/lib/core';
+import { activeStudents, applyPayment, Cl, clsShort, ctxFor, daysLate, defaulters, dueDate, hasTuition, logAct, makeVoucher, monthlyFee, openVouchers, payCalc, S, stuFeeState, stuOutstanding, Te, vBal, vFine, Vo, vStatus, vTotal } from '@/lib/core';
 import { printHTML, receiptHTML, slipHTML } from '@/lib/print';
 import { closeModal, DB, nextId, openModal, save, setUI, toast, useStore } from '@/lib/store';
 import type { Student } from '@/lib/types';
@@ -45,13 +45,25 @@ function Collect({ vid }: { vid: string }) {
   );
 }
 export const openCollect = (vid: string) => openModal(<Collect vid={vid} />);
-export function openCollectFor(sid: string) { const v = openVouchers(sid)[0]; if (!v) return toast('No pending vouchers for this student', 'warn'); openCollect(v.id); }
+/** Opens the oldest unpaid voucher. When this month was not billed yet, its voucher is made first. */
+export function openCollectFor(sid: string) {
+  const s = S(sid)!, cm = curMonth(), due = dueDate(cm), week = addDays(TODAY(), 7);
+  let v = openVouchers(sid)[0];
+  if (!v) {
+    if (stuFeeState(sid) === 'Paid') return toast('No pending vouchers for this student', 'warn');
+    const fee = Cl(s.classId)?.fee || 0;
+    if (!fee) return toast(`Set the monthly fee of ${clsShort(s.classId)} first (Fee Structure)`, 'err');
+    v = makeVoucher(s, cm, [{ label: 'Tuition Fee', amt: fee }], due > week ? due : week);
+    save();
+  }
+  openCollect(v.id);
+}
 function Picker() {
   const [q, setQ] = useState(''), s = q.trim().toLowerCase();
-  const list = activeStudents().map((x) => ({ s: x, o: stuOutstanding(x.id) })).filter((x) => x.o > 0 && (!s || x.s.name.toLowerCase().includes(s) || x.s.id.includes(s) || x.s.father.toLowerCase().includes(s))).sort((a, b) => b.o - a.o);
+  const list = activeStudents().filter((x) => stuFeeState(x.id) !== 'Paid').map((x) => ({ s: x, o: stuOutstanding(x.id) || monthlyFee(x) })).filter((x) => x.o > 0 && (!s || x.s.name.toLowerCase().includes(s) || x.s.id.includes(s) || x.s.father.toLowerCase().includes(s))).sort((a, b) => b.o - a.o);
   return <Modal t="Collect Fee" i="wallet" size="max-w-md"><In autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, roll no, guardian..." aria-label="Search" /><p className="text-slate-500">Oldest unpaid voucher opens first.</p><div className="divide-y divide-slate-800">{list.slice(0, 25).map((x) => <button key={x.s.id} onClick={() => openCollectFor(x.s.id)} className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-slate-800/50 rounded-lg px-2"><Av name={x.s.name} /><span className="flex-1 min-w-0"><span className="block font-bold text-slate-200 truncate">{x.s.name}</span><span className="text-slate-500">Roll {x.s.id} · {clsShort(x.s.classId)}</span></span><b className="text-rose-400">{pkr(x.o)}</b></button>)}{!list.length && <p className="py-6 text-center text-slate-500">No students match</p>}{list.length > 25 && <p className="py-3 text-center text-slate-500">Type a name to narrow the list ({list.length} students).</p>}</div></Modal>;
 }
-export function openCollectPicker() { if (!activeStudents().some((s) => stuOutstanding(s.id) > 0)) return toast('Everything is collected. No dues.', 'warn'); openModal(<Picker />); }
+export function openCollectPicker() { if (!activeStudents().some((s) => stuFeeState(s.id) !== 'Paid' && (stuOutstanding(s.id) || monthlyFee(s)) > 0)) return toast('No dues to collect', 'warn'); openModal(<Picker />); }
 
 /* ---------- jurmana ---------- */
 function Jurmana({ sid }: { sid?: string }) {
@@ -79,7 +91,7 @@ function GenVouchers() {
     const noFee = DB.classes.filter((c) => (cls === 'ALL' || c.id === cls) && !c.fee && activeStudents().some((s) => s.classId === c.id));
     if (noFee.length) return toast(`Set the monthly fee first (Fee Structure): ${noFee.map((c) => clsShort(c.id)).join(', ')}`, 'err');
     activeStudents().filter((s) => cls === 'ALL' || s.classId === cls).forEach((s) => {
-      if (DB.vouchers.some((v) => v.sid === s.id && v.month === m && v.items.some((i) => i.label === 'Tuition Fee'))) { sk++; return; }
+      if (hasTuition(s.id, m)) { sk++; return; }
       makeVoucher(s, m, [{ label: 'Tuition Fee', amt: Cl(s.classId)?.fee || 0 }, ...(ex && amt > 0 ? [{ label: lbl, amt }] : [])], due); n++;
     });
     if (n) logAct(`${n} fee vouchers generated for ${monthLabel(m)}`, 'file');
